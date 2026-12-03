@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Frontend build output (built by `npm run build`)
+frontend/dist/
+
+# Runtime data — database, uploads, logs, backups
+data/
+uploads/
+*.log
+*.db
+*.db-*
+*.db-wal
+*.db-shm
+
+# Development artifacts
+*.bak*
+*.tmp
+*.swp
+
+# Local configuration / secrets
+.env
+.env.local
+
+# OS
+.DS_Store

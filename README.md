@@ -26,8 +26,6 @@ isolation.
 - **Progress & streaks** — subject/chapter totals, current and best streaks,
   last 30 days activity.
 - **Focus timer** — simple session tracker.
-- **Local AI chat** — optional: answers from a local [Ollama](https://ollama.com)
-  instance; nothing leaves your machine.
 - **Backup** — export/import the whole planner as JSON (login credentials are
   never included).
 - **Auth** — scrypt password hashing with per-user salts, HttpOnly session
@@ -35,10 +33,10 @@ isolation.
 
 ## Privacy
 
-Everything runs on your own machine. The only external requests are optional:
-Google Fonts (frontend) and your local Ollama instance (chat). No analytics,
-no telemetry, no third-party storage. **Uploaded files and study data are
-private** — they are served only to logged-in users.
+Everything runs on your own machine. The only external request is optional:
+Google Fonts (frontend). No analytics, no telemetry, no third-party storage.
+**Uploaded files and study data are private** — they are served only to
+logged-in users.
 
 ## Technology stack
 
@@ -54,8 +52,6 @@ private** — they are served only to logged-in users.
 - Node.js **22** or newer (18 may work but is not tested)
 - npm
 - A machine that can run a Node server (Linux/macOS/Windows)
-- Optional: [Ollama](https://ollama.com) with a small model (e.g. `gemma3:1b`)
-  for the chat feature
 
 ## Quick start
 
@@ -178,19 +174,6 @@ For anything beyond localhost:
   export.
 - **Uploads** — `uploads/` holds user files; back them up with the database.
 
-## Optional: local AI chat
-
-Install [Ollama](https://ollama.com), pull a small model, and the chat feature
-will work automatically:
-
-```bash
-ollama pull gemma3:1b
-```
-
-The backend calls `http://127.0.0.1:11434/api/generate` (configurable only by
-code — see `backend/index.js`). If Ollama is unavailable, the chat shows a
-friendly error; everything else keeps working.
-
 ## Troubleshooting
 
 | Symptom | Likely cause / fix |
@@ -199,7 +182,6 @@ friendly error; everything else keeps working.
 | `A user already exists` from `create-user` | The app only allows one initial account by design |
 | Login returns `Too many attempts` | 10 failed logins per IP in 15 minutes; wait and retry |
 | Upload fails with `Unsupported file type` | Only `.pdf .jpg .jpeg .png .webp .mp4 .webm .mp3 .m4a .zip .doc/.docx .ppt/.pptx .xls/.xlsx .txt` are allowed |
-| Chat says "Local AI is unavailable" | Ollama not running / model not pulled |
 | Files return 401 | Uploaded files require login — check your session |
 
 ## License

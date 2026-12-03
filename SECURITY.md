@@ -41,13 +41,11 @@ vulnerability is fixed; older versions are not patched.
 
 ## Known hardening notes
 
-- The chat feature calls a local Ollama server. Do not point it at an
-  untrusted endpoint.
 - `PORT`/`HOST` are configuration knobs — bind `HOST=127.0.0.1` unless a
   reverse proxy needs otherwise.
 
 ## Security-relevant areas
 
 Auth, sessions, password change, avatar upload, resource/test uploads,
-`/uploads` static serving, backup import, and the chat proxy. Changes to
-these areas receive extra review.
+`/uploads` static serving, and backup import. Changes to these areas receive
+extra review.

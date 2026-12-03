@@ -15,7 +15,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Local file uploads (documents, images, video, audio) for resources and test
   PDFs, served only to authenticated users.
 - Backup export/import as JSON (credentials excluded).
-- Optional local AI chat via Ollama.
 - First-account CLI (`backend/scripts/create-user.js`); no network-facing
   registration.
 - Configuration via environment variables (`PORT`, `HOST`, `DATA_DIR`,

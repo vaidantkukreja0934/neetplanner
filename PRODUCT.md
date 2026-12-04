@@ -1,6 +1,6 @@
 # NeetPlanner Product Context
 
-**Status:** working scope for a provisional local **v1.0.2** visual redesign; not published. The package version remains **1.0.1** until the user explicitly approves version changes.
+**Status:** working scope for a provisional local **v1.0.2** visual redesign; not published. The package version is **not changed** for this local preview; no version change is published without explicit approval.
 
 ## Users and product
 

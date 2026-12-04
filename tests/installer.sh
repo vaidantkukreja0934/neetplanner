@@ -35,7 +35,7 @@ if ! tar -czf "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" \
   echo "cannot build fixture archive"; exit 2
 fi
 SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/checksums.txt"
 
 python3 -m http.server "$PORT_HTTP" --bind 127.0.0.1 --directory "$FAKE" >"$WORK/http.log" 2>&1 &
 HTTP_PID=$!
@@ -46,7 +46,7 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 40); do
-  if curl -fsS "http://127.0.0.1:$PORT_HTTP/v1.0.0/release/checksums.txt" >/dev/null 2>&1; then break; fi
+  if curl -fsS "http://127.0.0.1:$PORT_HTTP/v1.0.0/checksums.txt" >/dev/null 2>&1; then break; fi
   sleep 0.25
 done
 
@@ -114,10 +114,10 @@ if contains "$out" "download failed"; then ok "download failure"; else bad "down
 
 # ---- T06 checksum mismatch --------------------------------------------------------
 note "T06: checksum mismatch aborts"
-cp "$FAKE/v1.0.0/release/checksums.txt" "$FAKE/v1.0.0/release/checksums.good"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$(printf '%064d' 0)" > "$FAKE/v1.0.0/release/checksums.txt"
+cp "$FAKE/v1.0.0/checksums.txt" "$FAKE/v1.0.0/release/checksums.good"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$(printf '%064d' 0)" > "$FAKE/v1.0.0/checksums.txt"
 out="$(run_install "$WORK/t06" --yes --version v1.0.0)"
-mv "$FAKE/v1.0.0/release/checksums.good" "$FAKE/v1.0.0/release/checksums.txt"
+mv "$FAKE/v1.0.0/release/checksums.good" "$FAKE/v1.0.0/checksums.txt"
 if contains "$out" "checksum mismatch"; then ok "checksum mismatch"; else bad "checksum mismatch"; fi
 
 # ---- T07 extraction failure ---------------------------------------------------------
@@ -125,9 +125,9 @@ note "T07: extraction failure is reported"
 cp "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good"
 echo "not a tarball" > "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 BAD_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$BAD_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$BAD_SHA" > "$FAKE/v1.0.0/checksums.txt"
 out="$(run_install "$WORK/t07" --yes --version v1.0.0)"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/checksums.txt"
 mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 if contains "$out" "extraction failed"; then ok "extraction failure"; else bad "extraction failure"; fi
 
@@ -214,10 +214,10 @@ t.addfile(ti, io.BytesIO(data)); t.close()
 PYEOF
 cp "$WORK/evil.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 EVIL_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$EVIL_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$EVIL_SHA" > "$FAKE/v1.0.0/checksums.txt"
 out="$(run_install "$WORK/t15" --yes --version v1.0.0)"
 mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
-printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/checksums.txt"
 if [ ! -e "$WORK/evil" ] && contains "$out" "path components"; then ok "path traversal rejected"; else bad "path traversal rejected"; fi
 
 # ---- summary ------------------------------------------------------------------

@@ -227,6 +227,13 @@ describe("NeetPlanner API", () => {
     }, cookie);
     assert.equal(badDate.res.status, 400);
 
+    const impossibleDate = await request(ctx, "/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: "2026-02-31", subject: "Chemistry", title: "Bad calendar date" })
+    }, cookie);
+    assert.equal(impossibleDate.res.status, 400);
+
     const badUrl = await request(ctx, "/api/resources", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

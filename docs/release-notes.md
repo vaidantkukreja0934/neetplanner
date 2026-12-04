@@ -1,4 +1,48 @@
-# NeetPlanner v1.0.2 release notes
+# NeetPlanner release notes
+
+## NeetPlanner v1.0.3 release notes
+
+**Release date:** 5 December 2026
+
+NeetPlanner v1.0.3 is a safe in-place patch release. It preserves the original
+application layout, permanent Dark-only appearance, official black `#111111`
++ white `#FFFFFF` cube branding, backend APIs, and SQLite data model. No
+database schema migration is introduced.
+
+### Corrected installer version and checksum handling
+
+- `install.sh` and experimental `install.ps1` default to **`v1.0.3`**.
+- `install.sh` resolves `checksums.txt` correctly, including `NEET_MANIFEST_BASE`.
+- PowerShell checksum lookup uses the published release `checksums.txt` asset.
+- PowerShell no longer accepts `-Password` on the command line, no longer copies twice, and preserves `.git`, `.backups`, `node_modules`, `dist`, `.env`, `data`, and `uploads`.
+- SHA-256 verification remains required; unsafe archives remain rejected; existing data is preserved.
+- **Windows PowerShell remains experimental and unverified on actual Windows.**
+
+### Corrected date validation
+
+- `validDate()` rejects impossible calendar dates such as `2026-02-31`, while retaining `YYYY-MM-DD`.
+- Added regression coverage for impossible dates.
+
+### Responsive logo and branding corrections
+
+- Corrected tablet and collapsed-sidebar `.brandMark` selectors to `.brand-logo`.
+- `<img>` and `<svg>` logos receive matching sizing on desktop, tablet, mobile, and collapsed sidebar.
+- Canonical official SVG and generated favicon/PWA assets remain byte/artwork consistent; no blue/purple or decorative border.
+- PWA `background_color` and `theme_color` match real Dark `#121212`.
+- Login username/password controls have accessible names.
+- Corrected README grammar, font wording, release wording, and current version references.
+
+### Safe upgrade
+
+- Back up production database and uploads first; preserve `data/`, `uploads/`, configuration, accounts, passwords, and `/mnt/storage/Neetplanner/uploads`.
+- No account reset, database reset, upload replacement, or unrelated migration.
+- Follow [upgrade.md](upgrade.md); restart only NeetPlanner.
+
+### Verified artifacts
+
+Tag `v1.0.3`. Published artifacts `neet-planner-1.0.3.tar.gz`, `neet-planner-1.0.3.zip`, `checksums.txt`, source code. Verify with `sha256sum -c` or `shasum -a 256 -c`. Existing v1.0.0/v1.0.1/v1.0.2 releases remain intact.
+
+## NeetPlanner v1.0.2 release notes
 
 **Release date:** 5 December 2026
 
@@ -108,7 +152,7 @@ issue.
 Official repository: https://github.com/vaidantkukreja0934/neetplanner
 Tag: `v1.0.2`.
 
-Artifacts (when published): `neet-planner-1.0.2.tar.gz`,
+Published artifacts: `neet-planner-1.0.2.tar.gz`,
 `neet-planner-1.0.2.zip`, `checksums.txt`, source code. SHA-256 checksums are
 published in the release `checksums.txt`. Verify with `sha256sum -c` or
 `shasum -a 256 -c`. Do not use checksums from other versions.

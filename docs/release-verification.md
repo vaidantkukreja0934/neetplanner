@@ -104,7 +104,7 @@ Expected: no matches outside historical/neutral documentation references (there 
 ## 10. Checksums
 
 Release archives are verified against the published `checksums.txt` release
-asset. `install.sh` fetches it for v1.0.2 before extraction; experimental
+asset. `install.sh` fetches it for v1.0.3 before extraction; experimental
 `install.ps1` uses the corresponding manifest path. Verify a downloaded archive
 manually with:
 

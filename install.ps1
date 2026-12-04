@@ -10,7 +10,7 @@
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File install.ps1
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -InstallDir D:\neet
-#   powershell -ExecutionPolicy Bypass -File install.ps1 -Version v1.0.0 -Yes
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -Version v1.0.3 -Yes
 #
 # Safety guarantees match install.sh: nothing is ever deleted, an existing
 # installation is never overwritten without confirmation, and the first
@@ -19,11 +19,10 @@
 
 param(
   [string]$InstallDir = "",
-  [string]$Version = "v1.0.0",
+  [string]$Version = "v1.0.3",
   [switch]$Yes,
   [string]$UserName = "",
-  [string]$DisplayName = "",
-  [string]$Password = ""
+  [string]$DisplayName = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,7 +33,6 @@ $V1_0_0_Sha256 = "bda2fc42c8f33989856f6461aebeb47d4c284f2b5de36ebc9df5f26ecce769
 if (-not $InstallDir) { $InstallDir = Join-Path $HOME "neet-planner-release" }
 $Asset = "neet-planner-$($Version.TrimStart('v')).tar.gz"
 $DownloadBase = "https://github.com/$Owner/$Repo/releases/download"
-$ManifestBase = "https://raw.githubusercontent.com/$Owner/$Repo"
 
 function Write-Step([string]$Message) { Write-Host "[NeetPlanner] $Message" -ForegroundColor Cyan }
 function Write-Warn([string]$Message) { Write-Host "[NeetPlanner] WARNING: $Message" -ForegroundColor Yellow }
@@ -85,7 +83,7 @@ try {
   if ($LASTEXITCODE -ne 0) { Exit-WithError "download failed: $assetUrl" }
 
   $expected = ""
-  $manifestUrl = "$ManifestBase/$Version/release/checksums.txt"
+  $manifestUrl = "$DownloadBase/$Version/checksums.txt"
   try {
     $mf = (Invoke-WebRequest -UseBasicParsing -Uri $manifestUrl -TimeoutSec 20).Content
     $expected = (($mf -split "`n") | Where-Object { $_ -match [regex]::Escape($Asset) } | Select-Object -First 1) -split '\s+' | Select-Object -First 1
@@ -108,9 +106,9 @@ try {
 
   $src = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
   if (-not $src) { $src = $tmp }
-  Copy-Item -Path (Join-Path $src.FullName "*") -Destination $InstallDir -Recurse -Force
   Get-ChildItem -Path $src.FullName -Force | ForEach-Object {
-    if ($_.Name -notmatch '^\.\.?$') {
+    if ($_.Name -notmatch '^\.\.?$' -and
+        $_.Name -notin @('.git', '.backups', 'node_modules', 'dist', '.env', 'data', 'uploads')) {
       Copy-Item -Path $_.FullName -Destination $InstallDir -Recurse -Force
     }
   }
@@ -156,17 +154,21 @@ try {
 
     if (-not $UserName) { $UserName = Read-Host "Choose a username (letters, digits, . _ -)" }
     if (-not $DisplayName) { $DisplayName = Read-Host "Display name (optional)" }
-    if (-not $Password) {
-      $secure = Read-Host "Choose a password (min 6 chars)" -AsSecureString
-      $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-    }
+    $secure = Read-Host "Choose a password (min 6 chars)" -AsSecureString
+    $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
     $confirm = Read-Host "Confirm password" -AsSecureString
     $confirmPlain = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($confirm))
-    if ($Password -ne $confirmPlain) { Exit-WithError "passwords do not match." }
+    if ($Password -ne $confirmPlain) {
+      if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+      Exit-WithError "passwords do not match."
+    }
 
     $lines = @($UserName, $DisplayName, $Password, $Password) -join "`n"
     $lines | npm run create-user --prefix (Join-Path $InstallDir "backend")
-    if ($LASTEXITCODE -ne 0) { Exit-WithError "first-account creation failed. The application is installed; run 'npm run create-user' inside the backend folder after starting it." }
+    if ($LASTEXITCODE -ne 0) {
+      if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+      Exit-WithError "first-account creation failed. The application is installed; run 'npm run create-user' inside the backend folder after starting it."
+    }
 
     if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
     Remove-Item Env:DATA_DIR, Env:UPLOAD_DIR, Env:PORT, Env:HOST -ErrorAction SilentlyContinue

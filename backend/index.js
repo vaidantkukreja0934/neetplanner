@@ -328,7 +328,12 @@ function cleanUrl(value) {
     return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
   } catch { return null; }
 }
-function validDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")); }
+function validDate(value) {
+  const raw = String(value || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
+  const date = new Date(raw + "T00:00:00.000Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === raw;
+}
 
 function hashPassword(password, saltHex){
   const salt=saltHex?Buffer.from(saltHex,"hex"):crypto.randomBytes(16);

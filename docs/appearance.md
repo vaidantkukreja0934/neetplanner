@@ -1,6 +1,6 @@
 # Appearance
 
-NeetPlanner v1.0.2 uses a **permanent Dark-only theme**. There is no Light or
+NeetPlanner v1.0.3 uses a **permanent Dark-only theme**. There is no Light or
 System option and no appearance selector. The choice is intentional for readable
 study sessions in low light and is persistent across page refreshes because the
 setting is part of the static page, not browser storage.
@@ -18,7 +18,7 @@ setting is part of the static page, not browser storage.
 
 The official NeetPlanner SVG mark is used for the logo, favicon and PWA icons.
 Icons are generated from the canonical `assets/branding/neet-planner-logo.svg`.
-No app redesign is associated with v1.0.2; only colour/theme and icon changes
+No app redesign is associated with v1.0.3; only colour/theme and icon changes
 were applied to the restored original layout.
 
 ## Accessibility

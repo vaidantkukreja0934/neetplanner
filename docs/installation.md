@@ -23,7 +23,7 @@ npm --version    # should be 10.x or newer
 
 ## Option 1 — One-command installer (Linux / macOS)
 
-> The command uses the official v1.0.2 release archive and verifies its
+> The command uses the official v1.0.3 release archive and verifies its
 > SHA-256 checksum. Downloading and running a remote script has trust
 > implications; prefer review-first.
 
@@ -62,9 +62,9 @@ unless it can obtain a checksum for the exact artifact and the downloaded file
 matches. A malformed or missing manifest **fails closed**; there is no silent
 fallback to an unverified download.
 
-For v1.0.2, the installer fetches the official `checksums.txt` release asset
-for `neet-planner-1.0.2.tar.gz`. For historical v1.0.0 only, it carries an
-embedded known-good SHA-256 value. A missing or malformed manifest for v1.0.2
+For v1.0.3, the installer fetches the official `checksums.txt` release asset
+for `neet-planner-1.0.3.tar.gz`. For historical v1.0.0 only, it carries an
+embedded known-good SHA-256 value. A missing or malformed manifest for v1.0.3
 aborts. The downloaded archive and expected checksum always refer to the same
 version. Downloading and running any remote script still has trust implications:
 review-first installation is provided. The checksum verifies integrity, not that
@@ -95,7 +95,7 @@ created.
 | Option | Meaning |
 | --- | --- |
 | `--dir PATH` | Install to PATH instead of `~/neet-planner-release`. |
-| `--version v1.0.2` | Install a specific release version. |
+| `--version v1.0.3` | Install a specific release version. |
 | `--yes` | Skip confirmation prompts (only when you are sure). |
 | `--help` | Show usage. |
 
@@ -122,7 +122,7 @@ except the folder conventions (shown for both bash and PowerShell).
 
 Download the release archive from
 [the releases page](https://github.com/vaidantkukreja0934/neetplanner/releases)
-(`neet-planner-1.0.2.tar.gz`, or the `.zip` on Windows) and extract it.
+(`neet-planner-1.0.3.tar.gz`, or the `.zip` on Windows) and extract it.
 
 Or, if you want the development version:
 

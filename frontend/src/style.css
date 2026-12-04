@@ -242,7 +242,8 @@ body {
   box-shadow: none;
 }
 
-.brand-logo svg {
+.brand-logo svg,
+.brand-logo img {
   width: 44px;
   height: 44px;
   display: block;
@@ -1586,11 +1587,12 @@ body {
     padding:4px 0 22px !important;
   }
 
-  .brand > div:not(.brandMark) {
+  .brand > div:not(.brand-logo) {
     display:none !important;
   }
 
-  .brandMark {
+  .brand-logo {
+    display:flex !important;
     width:42px !important;
     height:42px !important;
   }
@@ -1704,7 +1706,8 @@ body {
     flex:0 0 30px;
   }
 
-  .mobileBrandMark svg {
+  .mobileBrandMark svg,
+  .mobileBrandMark img {
     width:30px;
     height:30px;
   }
@@ -2048,7 +2051,7 @@ body {
     overflow:hidden !important;
   }
 
-  .app:not(.sidebarCollapsed) .sidebar .brand > div:not(.brandMark) {
+  .app:not(.sidebarCollapsed) .sidebar .brand > div:not(.brand-logo) {
     display:block !important;
   }
 
@@ -2178,7 +2181,7 @@ body {
     padding:4px 0 22px !important;
   }
 
-  .app:not(.sidebarCollapsed) .sidebar .brand > div:not(.brandMark) {
+  .app:not(.sidebarCollapsed) .sidebar .brand > div:not(.brand-logo) {
     display:block !important;
   }
 

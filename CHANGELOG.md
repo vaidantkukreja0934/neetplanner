@@ -6,7 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No changes yet. Published v1.0.0 and v1.0.1 artifacts are unchanged.
+No changes yet. Published v1.0.0, v1.0.1 and v1.0.2 artifacts are unchanged.
+
+## [1.0.3] - 2026-12-05
+
+### Fixed
+
+- Corrected `install.sh` checksum-manifest resolution and `NEET_MANIFEST_BASE`.
+- Updated Linux/macOS and experimental PowerShell installer defaults to `v1.0.3`.
+- Corrected PowerShell checksum release-asset lookup, removed insecure `-Password`, and prevented duplicate copying.
+- Rejected impossible calendar dates such as `2026-02-31`.
+- Corrected responsive tablet and collapsed-sidebar logo sizing; `<img>` and `<svg>` logos share the same treatment.
+- Added explicit username/password accessible names on login.
+- Corrected PWA `background_color` and `theme_color` to `#121212`.
+- Corrected README grammar, font-claim wording, release wording, and version references.
+- Preserved published v1.0.0, v1.0.1 and v1.0.2 artifacts unchanged.
+
+### Changed
+
+- Version references updated to `1.0.3`; backend/frontend package versions and lockfiles report `1.0.3`.
+- Installer default version is `v1.0.3`.
+- No application redesign; permanent Dark-only appearance and official black `#111111` + white `#FFFFFF` cube branding retained.
+- No backend API or SQLite schema changes.
 
 ## [1.0.2] - 2026-12-05
 

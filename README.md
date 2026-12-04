@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/branding/neet-planner-logo.png" alt="NeetPlanner logo" width="120">
+  <img src="assets/branding/neet-planner-logo.svg" alt="NeetPlanner logo" width="140" height="140">
 </p>
 
 <h1 align="center">NeetPlanner</h1>
@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (v1.0.2)"></a>
-  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.2"><img src="https://img.shields.io/badge/version-v1.0.2-blue" alt="Version v1.0.2"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (v1.0.3)"></a>
+  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.3"><img src="https://img.shields.io/badge/version-v1.0.3-blue" alt="Version v1.0.3"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/stack-Node.js%20%2B%20React%20%2B%20SQLite-blue" alt="Stack"></a>
 </p>
 
@@ -38,7 +38,7 @@ It keeps every part of your preparation in one place:
 
 - The complete NEET syllabus as an organised chapter list (89 chapters across Physics,
   Chemistry and Biology).
-- A **Today** dashboard that shows a what you should do each day.
+- A **Today** dashboard that shows what you should do each day.
 - A **Weekly planner** for planning chapters and study targets across the week.
 - **Spaced revision** so topics come back for review before you forget them.
 - **Mock-test tracking** with per-subject scores and analysis.
@@ -104,7 +104,7 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 
 ### Option 1 — One-command installer (Linux / macOS)
 
-> The installer uses the official v1.0.2 release archive and verifies its
+> The installer uses the official v1.0.3 release archive and verifies its
 > SHA-256 checksum. Downloading and running a remote script has trust
 > implications; the review-first form below is recommended.
 
@@ -156,7 +156,7 @@ registration page. Your username and password never leave your computer.
 - **Uploads:** chapter resources and test PDFs go into `uploads/`.
 - Your study data never leaves your machine unless **you** export or back it up.
 - The app has no telemetry, no analytics, and no external service calls at runtime.
-  Fonts are system fonts; no external font CDN is required.
+  No external font CDN is required; optional web fonts fall back to system fonts.
 - Passwords are stored using `scrypt` with a per-user salt. Session cookies are
   HttpOnly, SameSite=Lax, and can be marked Secure when serving over HTTPS.
 
@@ -199,7 +199,7 @@ Always make a backup before updating. Details: **[docs/upgrade.md](docs/upgrade.
 | [Updating](docs/upgrade.md) | Safe in-place updates, rollback, never losing data. |
 | [FAQ](docs/faq.md) | Answers to common beginner questions. |
 | [Chapter manifest](docs/chapter-manifest.md) | The 89-chapter syllabus and its reconciliation with the historical 87. |
-| [Release notes](docs/release-notes.md) | What is in v1.0.2. |
+| [Release notes](docs/release-notes.md) | What is in v1.0.3. |
 | [Release verification](docs/release-verification.md) | How the release was verified. |
 
 ## Troubleshooting
@@ -226,8 +226,8 @@ More: **[docs/faq.md](docs/faq.md)**.
 ## Contributing
 
 Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before
-opening an issue or pull request. All releases are published only after explicit
-review and approval. v1.0.2 publication is authorized.
+opening an issue or pull request. All releases are published only after explicit approval.
+Default installer and release references are **v1.0.3**.
 
 ## Security reporting
 

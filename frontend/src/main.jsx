@@ -17,8 +17,6 @@ const MOTIVATION_QUOTES=[
   "Your goal is worth the effort."
 ];
 
-const RESOURCE_TYPES=["PDF","Notes","DPP","PYQ","NCERT","Worksheet","Question Paper","Formula Sheet","Image/File","Other"];
-
 const IST="Asia/Kolkata";
 const todayISO=()=>new Intl.DateTimeFormat("en-CA",{timeZone:IST,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const addDays=(iso,n)=>{const [y,m,d]=iso.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+n));return x.toISOString().slice(0,10)};
@@ -30,6 +28,7 @@ const istClock=()=>new Intl.DateTimeFormat("en-IN",{timeZone:IST,weekday:"short"
 
 async function api(path,opts={}){const r=await fetch(API+path,{credentials:"same-origin",...opts});const data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||"Request failed");e.status=r.status;throw e}return data}
 const json=(method,body)=>({method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+const safeLink=url=>{if(!url)return "";try{const u=new URL(url,window.location.origin);return ["http:","https:"].includes(u.protocol)?u.href:""}catch{return ""}};
 
 function Login({onLogin}){
  const [username,setUsername]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
@@ -53,7 +52,7 @@ function Login({onLogin}){
 <div className="brand-name">NEET <span>Planner</span></div>
 <div className="brand-sub">NEET 2027</div>
 </div>
-</div><span className="eyebrow">PRIVATE PLANNER</span><h1>Welcome back</h1><p>Sign in to access your personal NEET study plan.</p><form onSubmit={submit}><div className="field"><span>Username</span><input autoFocus autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Your username"/></div><div className="field"><span>Password</span><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></div>{error&&<div className="formHint errorHint">{error}</div>}<button className="primary loginButton" disabled={busy||!username||!password}>{busy?"Signing in…":"Sign in"}</button></form><small>Private access · Your session stays signed in on this device.</small></div></div>
+</div><span className="eyebrow">PRIVATE PLANNER</span><h1>Welcome back</h1><p>Sign in to access your personal NEET study plan.</p><form onSubmit={submit}><div className="field"><span>Username</span><input autoFocus autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Your username"/></div><div className="field"><span>Password</span><input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Your password"/></div>{error&&<div className="formHint errorHint">{error}</div>}<button className="primary loginButton" disabled={busy||!username||!password}>{busy?"Signing in…":"Sign in"}</button></form><small>Private access · Your session stays signed in on this device.</small><small>First time? Create the first account on the server with <code>npm run create-user</code>.</small></div></div>
 }
 
 function App(){
@@ -86,13 +85,12 @@ function App(){
  if(authChecking)return <div className="loading">Checking your private planner…</div>;
  if(!user)return <Login onLogin={setUser}/>;
 
- const resourceById=id=>resources.find(r=>r.id===Number(id));
-
  const complete=async t=>{
    await api(`/tasks/${t.id}`,json("PATCH",{completed:!t.completed,completed_quantity:t.completed?0:t.quantity}));
    refresh();
  };
  const moveTask=async(t,newDate)=>{
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(newDate))return show("Enter a date as YYYY-MM-DD");
    await api(`/tasks/${t.id}`,json("PATCH",{date:newDate}));
    refresh();show(`Moved to ${fmt(newDate)}`);
  };
@@ -104,9 +102,9 @@ function App(){
  };
 
  const pages={
-  today:<Today dash={dash} date={date} setDate={setDate} complete={complete} deleteTask={deleteTask} moveTask={moveTask} setModal={setModal} chapters={chapters} resources={resources} revisions={revisions} loading={loading} show={show}/>,
+  today:<Today dash={dash} date={date} setDate={setDate} complete={complete} deleteTask={deleteTask} moveTask={moveTask} setModal={setModal} chapters={chapters} resources={resources} loading={loading} show={show}/>,
   week:<Week week={week} weeks={weeks} chapters={chapters} resources={resources} setModal={setModal} moveTask={moveTask} deleteTask={deleteTask} show={show} refresh={refresh}/>,
-  chapters:<Chapters chapters={chapters} resources={resources} setModal={setModal} refresh={refresh} resourceById={resourceById}/>,
+  chapters:<Chapters chapters={chapters} resources={resources} setModal={setModal} refresh={refresh}/>,
   revision:<Revision revisions={revisions} chapters={chapters} resources={resources} setModal={setModal} refresh={refresh}/>,
   tests:<Tests tests={tests} setModal={setModal}/>,
   progress:<Progress progress={progress}/>,
@@ -153,7 +151,7 @@ function App(){
  ["tools","Tools","spark"],
  ["settings","Settings","settings"]
 ].map(([id,l,i])=><button className={page===id?"nav active":"nav"} onClick={()=>setPage(id)} key={id}><NavIcon type={i}/><span>{l}</span></button>)}</nav>
-    <div className="sidebarBottom"><div className="profileMini"><button className="profileIdentity" onClick={()=>setPage("settings")} title="Open profile"><div className="profileAvatar">{user.avatar_path?<img src={`/api/auth/avatar?v=${encodeURIComponent(user.avatar_path||"")}`} alt="Profile" />:(user.display_name||user.username||"V").slice(0,1).toUpperCase()}</div><div><b>{user.display_name||user.username}</b><span>@{user.username}</span></div></button><button className="profileSettings" title="Profile & security" onClick={()=>setPage("settings")} aria-label="Profile & security"><NavIcon type="settings"/></button><button className="profileLogout" title="Log out" aria-label="Log out" onClick={async()=>{await api("/auth/logout",{method:"POST"});setUser(null)}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 3v18"/></svg></button></div><div className="tiny">NEET 2026 · Personal planner</div></div>
+    <div className="sidebarBottom"><div className="profileMini"><button className="profileIdentity" onClick={()=>setPage("settings")} title="Open profile"><div className="profileAvatar">{user.avatar_path?<img src={`/api/auth/avatar?v=${encodeURIComponent(user.avatar_path||"")}`} alt="Profile" />:(user.display_name||user.username||"V").slice(0,1).toUpperCase()}</div><div><b>{user.display_name||user.username}</b><span>@{user.username}</span></div></button><button className="profileSettings" title="Profile & security" onClick={()=>setPage("settings")} aria-label="Profile & security"><NavIcon type="settings"/></button><button className="profileLogout" title="Log out" aria-label="Log out" onClick={async()=>{await api("/auth/logout",{method:"POST"});setUser(null)}}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M21 3v18"/></svg></button></div><div className="tiny">NEET 2027 · Personal planner</div></div>
    </aside>
    <main className="main">
     <button className="sidebarToggle sidebarToggleOutside" onClick={toggleSidebar} title={sidebarCollapsed?"Show sidebar":"Hide sidebar"} aria-label={sidebarCollapsed?"Show sidebar":"Hide sidebar"}>
@@ -612,7 +610,7 @@ function Chapters({chapters,resources,setModal,refresh}){
 function ResourceCard({r,refresh,show}){
  const kind=r.resource_kind||r.type||"Other";
  const icon=kind==="Lecture"?"🎥":kind==="Notes"?"📝":kind==="DPP"?"📋":kind==="DPP Solution"?"✅":kind==="PDF"?"📄":kind==="PYQ"?"📚":"🔗";
- const openUrl=r.url || r.path || "";
+ const openUrl=safeLink(r.url || r.path || "");
 
  const remove=async()=>{
    const ok=window.confirm(
@@ -648,7 +646,7 @@ function Revision({revisions,setModal,refresh}){
  return <section><div className="sectionHead"><div><span className="eyebrow">SPACED REVISION</span><h3>Revision queue</h3></div><button className="primary" onClick={()=>setModal({type:"revision"})}>＋ Schedule revision</button></div><div className="revisionList">{revisions.map(r=><div className="revRow" key={r.id}><div className="revIcon">↻</div><div><b>{r.chapter||r.resource_title||"Revision"}</b><small>{r.resource_title||"Chapter review"} · {r.interval_days?`${r.interval_days} day interval`:"Manual"}</small></div><strong className={r.status==="done"?"complete":""}>{r.status==="done"?"Done":r.due_date}</strong><button onClick={async()=>{await api(`/revisions/${r.id}`,json("PATCH",{status:"done"}));refresh()}}>✓</button></div>)}{!revisions.length&&<Empty title="No revisions scheduled" text="Schedule 2-day, 7-day, 21-day or custom revisions from your resources." action={()=>setModal({type:"revision"})}/>}</div></section>
 }
 
-function Tests({tests,setModal}){return <section><div className="sectionHead"><div><span className="eyebrow">ASSESSMENT</span><h3>Tests</h3></div><button className="primary" onClick={()=>setModal({type:"test"})}>＋ Add test</button></div><div className="testGrid">{tests.map(t=><div className="testCard" key={t.id}><span>{t.date}</span><h3>{t.name}</h3><div className="score">{t.score}</div><p>{t.correct}/{t.total_questions} correct · {t.attempted} attempted</p>{t.pdf_path&&<a href={t.pdf_path} target="_blank" rel="noreferrer">Open test PDF</a>}<small>Physics {t.physics} · Chemistry {t.chemistry} · Biology {t.biology}</small></div>)}{!tests.length&&<Empty title="No tests recorded" text="Add your mock tests and keep the analysis with the result." action={()=>setModal({type:"test"})}/>}</div></section>}
+function Tests({tests,setModal}){return <section><div className="sectionHead"><div><span className="eyebrow">ASSESSMENT</span><h3>Tests</h3></div><button className="primary" onClick={()=>setModal({type:"test"})}>＋ Add test</button></div><div className="testGrid">{tests.map(t=><div className="testCard" key={t.id}><span>{t.date}</span><h3>{t.name}</h3><div className="score">{t.score}</div><p>{t.correct}/{t.total_questions} correct · {t.attempted} attempted</p>{safeLink(t.pdf_path)&&<a href={safeLink(t.pdf_path)} target="_blank" rel="noreferrer">Open test PDF</a>}<small>Physics {t.physics} · Chemistry {t.chemistry} · Biology {t.biology}</small></div>)}{!tests.length&&<Empty title="No tests recorded" text="Add your mock tests and keep the analysis with the result." action={()=>setModal({type:"test"})}/>}</div></section>}
 
 function Progress({progress}){const st=progress?.streak||{};const chapters=progress?.chapter||[];const total=chapters.reduce((a,c)=>a+(c.quantity||0),0),done=chapters.reduce((a,c)=>a+(c.done||0),0);return <section><div className="stats bigStats"><Stat label="Tests" value={progress?.tests?.count||0}/><Stat label="Average score" value={Math.round(progress?.tests?.avg||0)}/><Stat label="Current streak" value={`${st.current||0}d`}/><Stat label="Best streak" value={`${st.best||0}d`}/>{(progress?.subject||[]).map(s=><Stat key={s.subject} label={s.subject} value={`${s.done||0}/${s.quantity||0}`}/>)}</div><div className="analyticsCards"><div><span>LAST 7 DAYS</span><b>{st.last7||0}</b><small>completed units</small></div><div><span>LAST 30 DAYS</span><b>{st.last30||0}</b><small>completed units</small></div><div><span>TRACKED COMPLETION</span><b>{Math.round(done/Math.max(1,total)*100)}%</b><small>across planned work</small></div></div><div className="activityStrip">{(st.days||[]).map(d=><div key={d.date} title={`${d.date}: ${d.done} units`} className={d.active?"active":""}></div>)}</div><div className="progressRows">{chapters.map(c=>{const p=c.quantity?Math.round(c.done/c.quantity*100):0;return <div className="progressRow" key={c.id}><div><span>{c.subject}</span><b>{c.name}</b></div><div className="bar"><i style={{width:p+"%"}}></i></div><strong>{p}%</strong></div>})}</div></section>}
 
@@ -730,7 +728,7 @@ function Settings({user,setUser,show}){
   <div className="accountSection"><span className="eyebrow">PASSWORD</span><h3>Change password</h3><p>Changing your password automatically signs out your other devices.</p><div className="formGrid"><div className="field"><span>Current password</span><input type="password" autoComplete="current-password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}/></div><div></div><div className="field"><span>New password</span><input type="password" autoComplete="new-password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="At least 6 characters"/></div><div className="field"><span>Confirm new password</span><input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}/></div></div><button className="primary" disabled={busy||!currentPassword||!newPassword||!confirmPassword} onClick={changePassword}>Change password</button></div>
   <div className="accountSection"><span className="eyebrow">DEVICES & SESSIONS</span><h3>Signed-in devices</h3><p>Your planner stays signed in on trusted browsers for up to 30 days.</p><div className="sessionList">{loadingSessions?<div className="sessionEmpty">Checking active sessions…</div>:sessions.map(s=><div className="sessionRow" key={s.id}><div className="sessionDot">{s.current?"✓":"•"}</div><div><b>{s.current?"This device":"Other signed-in device"}</b><span>Signed in {s.created_at ? new Date(s.created_at.replace(" ","T")+"Z").toLocaleString("en-IN") : "recently"}</span></div><em>{s.current?"CURRENT":"ACTIVE"}</em></div>)}</div><button className="secondary" disabled={busy||sessions.length<2} onClick={logoutOthers}>Log out all other devices</button></div>
   <div className="accountSection"><span className="eyebrow">HOW TO USE</span><h3>Your simple study workflow</h3><p>You do not need to fill everything at once. Start with your week, then build the study work inside it.</p><div className="guideSteps"><div><b>1 · Create your week</b><span>Choose any start and end date. Past weeks can be edited.</span></div><div><b>2 · Open Chapters</b><span>Pick a chapter and add PDFs, DPPs, notes or other study material.</span></div><div><b>3 · Add study work</b><span>Use <b>Add Study</b> for a single task or a weekly target to distribute work across days.</span></div><div><b>4 · Track the day</b><span>Open <b>Today</b>, tick work off as you finish it, and move tasks when your plan changes.</span></div><div><b>5 · Use Revision & Tests</b><span>Schedule revision dates and keep mock-test scores and analysis together.</span></div></div></div>
-  <div className="settingLine"><b>Default revision cycle</b><span>2 · 7 · 21 · 45 days</span></div><div className="settingLine"><b>Current time</b><span>India · Asia/Kolkata</span></div><div className="settingLine"><b>Storage</b><span>Local planner uploads</span></div><div className="settingLine"><b>Access</b><span>Private · self-hosted</span></div><div className="accountSection"><span className="eyebrow">BACKUP</span><h3>Protect your planner</h3><p>Export a complete planner backup. Importing replaces planner data on this server; login credentials are not included.</p><div className="modalActions" style={{justifyContent:"flex-start"}}><button className="secondary" onClick={()=>window.open("/api/backup/export","_blank")}>↓ Export backup</button><label className="secondary" style={{display:"inline-flex",alignItems:"center",cursor:"pointer"}}>↑ Import backup<input type="file" accept="application/json,.json" style={{display:"none"}} onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!confirm("Import this backup? Existing planner data will be replaced."))return;await api("/api/backup/import",json("POST",data));show("Backup imported. Refreshing…");setTimeout(()=>window.location.reload(),500)}catch(err){show(err.message||"Invalid backup")}}}/></label></div></div>
+  <div className="settingLine"><b>Default revision cycle</b><span>2 · 7 · 21 · 45 days</span></div><div className="settingLine"><b>Current time</b><span>India · Asia/Kolkata</span></div><div className="settingLine"><b>Storage</b><span>Local planner uploads</span></div><div className="settingLine"><b>Access</b><span>Private · self-hosted</span></div><div className="accountSection"><span className="eyebrow">BACKUP</span><h3>Protect your planner</h3><p>Export a complete planner backup. Importing replaces planner data on this server; login credentials are not included.</p><div className="modalActions" style={{justifyContent:"flex-start"}}><button className="secondary" onClick={()=>window.open("/api/backup/export","_blank")}>↓ Export backup</button><label className="secondary" style={{display:"inline-flex",alignItems:"center",cursor:"pointer"}}>↑ Import backup<input type="file" accept="application/json,.json" style={{display:"none"}} onChange={async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!confirm("Import this backup? Existing planner data will be replaced."))return;await api("/backup/import",json("POST",data));show("Backup imported. Refreshing…");setTimeout(()=>window.location.reload(),500)}catch(err){show(err.message||"Invalid backup")}}}/></label></div></div>
  </div></section>}
 
 function Modal({modal,close,chapters,resources,date,show,refresh,createWeek}){

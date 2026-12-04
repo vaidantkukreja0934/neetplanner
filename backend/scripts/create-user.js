@@ -36,7 +36,12 @@ function hashPassword(password) {
 
 function createUser(username, displayName, password, confirm) {
   if (!username || !password) throw new Error("Username and password are required.");
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(username)) {
+    throw new Error("Username must be 1-64 characters using letters, numbers, dot, underscore or hyphen.");
+  }
+  if (displayName.length > 80) throw new Error("Display name must be 80 characters or fewer.");
   if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+  if (password.length > 256) throw new Error("Password must be 256 characters or fewer.");
   if (password !== confirm) throw new Error("Passwords do not match.");
   const { salt, hash } = hashPassword(password);
   db.prepare(

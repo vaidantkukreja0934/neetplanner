@@ -1,189 +1,189 @@
 # NeetPlanner
 
-A self-hosted personal study planner for NEET (and other exam) preparation.
-Plan daily tasks, weekly targets, track chapters, resources, tests, spaced
-revision, notes, focus sessions, and progress streaks — all on your own
-server, with your data stored in a single SQLite file.
+**A self-hosted NEET study planner for managing chapters, weekly schedules, revision, assessments and study progress.**
 
-Built as a private home-lab app, released as open source. It is **single-user
-or family-scale by design**: there is one login, no roles, and no multi-tenant
-isolation.
+NeetPlanner is a private, single-user web application that keeps your study plan, resources and progress on your own machine. It uses a local SQLite database and local file uploads — there is no external AI service, no cloud account and no required network dependency.
+
+> **Version:** v1.0.0 · **License:** MIT proposed (license file will be added after release approval)
+
+## Why NeetPlanner
+
+- Plan study sessions by date with a flexible week board — no Monday/Sunday lock.
+- Track the current NEET syllabus: **89 active chapters** across Physics, Chemistry and Biology.
+- Attach lecture links, PDFs, notes, DPPs and other resources to chapters.
+- Schedule spaced revision (2 / 7 / 21 / 45 days or a custom interval).
+- Record mock tests with subject-wise analysis.
+- See streaks, subject progress, chapter progress and 7/30-day activity.
+- Use built-in study tools: focus timer, countdown, calculator, quick note and “what next”.
+- Export and import a complete planner backup as JSON.
+- Run entirely on your own hardware with a single local account.
 
 ## Features
 
-- **Daily planning** — tasks with quantities, fixed/locked days, estimated
-  minutes, notes, and a one-click mark-done.
-- **Weekly targets** — plan a target across chosen days; the server generates
-  per-day tasks automatically and can rebalance remaining tasks.
-- **Syllabus & chapters** — the NEET Physics / Chemistry / Biology chapter
-  list is seeded on first run; chapters can be attached to tasks, resources,
-  revisions, and notes.
-- **Resources** — store links (YouTube, Nextcloud, Google Drive, …) and local
-  file uploads per chapter (PDF, images, video, audio, archives).
-- **Tests** — record mocks with subject-wise marks, PDFs, and analysis.
-- **Spaced revision** — due-dates with intervals (2/7/21/45 days or custom).
-- **Notes** — simple markdown-ish text notes per chapter.
-- **Progress & streaks** — subject/chapter totals, current and best streaks,
-  last 30 days activity.
-- **Focus timer** — simple session tracker.
-- **Backup** — export/import the whole planner as JSON (login credentials are
-  never included).
-- **Auth** — scrypt password hashing with per-user salts, HttpOnly session
-  cookies, session listing/revocation, avatar uploads, and login throttling.
+| Area | What it does |
+|---|---|
+| Today | Date-based task list, completion ring, revision queue, reminders and streaks |
+| My Week | Custom date range, drag-free task management, weekly targets distributed across chosen days |
+| Chapters | Subject tabs, Chemistry/Biology divisions, chapter list, resources and progress counts |
+| Revision | Spaced-revision queue with status tracking |
+| Tests | Mock-test records with scores, attempts and subject breakdown |
+| Progress | Subject/chapter completion, average score, current/best streak and activity strips |
+| Study tools | Focus timer, break timer, countdown, calculator, quick notes and revision shortcuts |
+| Settings | Profile, avatar, password, active sessions and backup/restore |
+| Security | Salted scrypt password hashing, HttpOnly session cookies, login throttling, CSRF origin checks |
 
-## Privacy
+## Screenshots
 
-Everything runs on your own machine. The only external request is optional:
-Google Fonts (frontend). No analytics, no telemetry, no third-party storage.
-**Uploaded files and study data are private** — they are served only to
-logged-in users.
+All screenshots show the real application with a generic demo account. Personal names, usernames and profile images have been replaced; EXIF metadata was removed.
+
+| Today | Weekly planner |
+|---|---|
+| ![Today dashboard](docs/screenshots/today-dashboard.jpg) | ![Weekly planner](docs/screenshots/weekly-planner.jpg) |
+
+| Chapters | Revision |
+|---|---|
+| ![Chapters](docs/screenshots/chapters.jpg) | ![Revision](docs/screenshots/revision.jpg) |
+
+| Tests | Progress |
+|---|---|
+| ![Tests](docs/screenshots/tests.jpg) | ![Progress](docs/screenshots/progress.jpg) |
+
+| Study tools | Settings |
+|---|---|
+| ![Study tools](docs/screenshots/study-tools.jpg) | ![Settings](docs/screenshots/settings.jpg) |
 
 ## Technology stack
 
-| Layer | Choice |
-| --- | --- |
-| Backend | Node.js ≥ 22, Express 5 |
-| Database | SQLite via better-sqlite3 (WAL mode, one file) |
-| Frontend | React 19, Vite 6 |
-| Auth | scrypt (crypto), HttpOnly + SameSite=Lax session cookie |
+- **Backend:** Node.js 22+, Express 5, better-sqlite3 (SQLite in WAL mode)
+- **Frontend:** React 19, Vite 6
+- **Storage:** one SQLite database plus an uploads directory
+- **Authentication:** local single account, scrypt password hashing, hashed session tokens
+- **Deployment:** run the backend and the built static frontend yourself; Docker is not part of this release
 
 ## Requirements
 
-- Node.js **22** or newer (18 may work but is not tested)
-- npm
-- A machine that can run a Node server (Linux/macOS/Windows)
+- Node.js **22 or newer** and npm 10 or newer
+- A POSIX-compatible shell (Linux/macOS) or Windows with Node.js installed
+- Enough disk space for your database and uploads
 
 ## Quick start
 
 ```bash
-git clone <your-fork-or-release-url> neet-planner
-cd neet-planner
+git clone <repository-url> neetplanner
+cd neetplanner
 
-# 1. Backend dependencies
+# Backend
 cd backend
 npm ci
 cd ..
 
-# 2. Frontend dependencies + build
+# Frontend
 cd frontend
 npm ci
 npm run build
 cd ..
 
-# 3. Start the backend (also serves the built frontend)
+# Start the backend from the repository root (it serves frontend/dist)
 cd backend
 npm start
-# -> http://localhost:3001
 ```
 
-> The database schema and NEET chapter list are created automatically on the
-> first start. No database setup step is needed.
+Open `http://localhost:3001`. On first start the backend creates `data/neet-planner.db`, seeds the 89 active chapters and initializes the schema.
 
-### First user
-
-There is intentionally **no registration page** — accounts are created with a
-CLI script before first login:
+Create the first account from a second terminal:
 
 ```bash
 cd backend
 npm run create-user
-# then enter username, display name, password (twice)
 ```
 
-The script refuses to run once a user already exists.
+Enter a username, an optional display name and a password twice. Registration is deliberately **not** exposed over the network; only the first account can be created this way.
 
-Then open `http://localhost:3001`, log in, and start planning.
+Then sign in at `http://localhost:3001`.
 
-> Note: session cookies are not marked `Secure` (the app works over plain
-> HTTP). If you expose it beyond localhost, put it behind HTTPS (see
-> [Deployment](#deployment)).
+## Documentation
+
+- [Installation](docs/installation.md)
+- [Configuration](docs/configuration.md)
+- [Backup and restore](docs/backup-restore.md)
+- [Upgrade guide](docs/upgrade.md)
+- [FAQ](docs/faq.md)
+- [Chapter manifest and reconciliation](docs/chapter-manifest.md)
+- [Release notes](docs/release-notes.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
 ## Configuration
 
-All settings are environment variables; nothing is hardcoded to any machine.
+Configuration is through environment variables. The backend does **not** load `.env` files automatically; export variables in your shell or set them in your process manager. See [.env.example](.env.example) and [docs/configuration.md](docs/configuration.md).
 
 | Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `3001` | HTTP port |
-| `HOST` | `0.0.0.0` | Bind address |
-| `DATA_DIR` | `<repo>/data` | Where the SQLite database lives |
-| `UPLOAD_DIR` | `<repo>/uploads` | Where uploaded files live |
+|---|---|---|
+| `PORT` | `3001` | Backend HTTP port |
+| `HOST` | `0.0.0.0` | Bind address; use `127.0.0.1` behind a reverse proxy |
+| `DATA_DIR` | repository `data/` | Directory containing `neet-planner.db` |
+| `UPLOAD_DIR` | repository `uploads/` | Directory for uploaded files and avatars |
+| `COOKIE_SECURE` | inferred | Set `true` for HTTPS deployments, `false` for local HTTP |
 
-Example:
+## Backup and restore
 
-```bash
-PORT=8080 HOST=127.0.0.1 DATA_DIR=/srv/neet/data UPLOAD_DIR=/srv/neet/uploads npm start
-```
+NeetPlanner stores your data in `DATA_DIR/neet-planner.db` and your files in `UPLOAD_DIR`.
 
-A template is provided in `.env.example`.
+- **In-app export:** Settings → Backup → **Export backup** downloads a JSON file containing planner data (chapters, tasks, revisions, tests, notes, settings, resources). Accounts and passwords are deliberately excluded.
+- **In-app import:** Settings → Backup → **Import backup** replaces planner data on that server. It does not change accounts.
+- **Full server backup:** stop the backend, copy both `DATA_DIR` and `UPLOAD_DIR`, then start it again. Copying the SQLite file while the server is running is not a reliable backup.
+
+See [docs/backup-restore.md](docs/backup-restore.md) for step-by-step instructions, including WAL files and restore verification.
+
+## Updating
+
+A routine update must **not** delete the database or uploads directory. Stop the backend, update the source, run `npm ci` in both `backend/` and `frontend/`, rebuild the frontend, and start the backend again. Startup migrations are idempotent and preserve chapter IDs. See [docs/upgrade.md](docs/upgrade.md).
 
 ## Development
 
 ```bash
-# Terminal 1 — backend (auto-reload not included; restart manually)
+# Terminal 1: backend API
 cd backend && npm start
 
-# Terminal 2 — frontend dev server with API proxy to :3001
+# Terminal 2: Vite dev server with /api proxy
 cd frontend && npm run dev
-# -> http://localhost:5173
 ```
 
-The Vite dev server proxies `/api` to the backend, so no CORS setup is needed.
+The Vite dev server proxies `/api` to `http://localhost:${PORT:-3001}`. You still need the backend running for login and data.
 
-Lint:
+Run checks:
 
 ```bash
-cd frontend && npm run lint
+cd backend && npm test
+cd frontend && npm test && npm run lint && npm run build
 ```
 
-Build (creates `frontend/dist`, which the backend serves):
+## Security notes
 
-```bash
-cd frontend && npm run build
-```
+- Passwords are hashed with `scrypt` using a per-user random salt; plaintext passwords are never stored.
+- Session tokens are random and stored only as SHA-256 hashes; cookies are `HttpOnly` and `SameSite=Lax`.
+- Behind HTTPS, set `COOKIE_SECURE=true` (or terminate TLS at a proxy that sends `X-Forwarded-Proto: https`). For local HTTP, set `COOKIE_SECURE=false`.
+- State-changing requests are rejected when the `Origin` header does not match the host.
+- Response headers include `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, COOP and a restrictive CSP.
+- Uploads are limited to an allowlist of common document/image/media/archive extensions and a 100 MB size cap.
+- Login attempts are throttled per IP address (10 failures → 15-minute lockout).
+- NeetPlanner is intended for a trusted single-user deployment. Do not expose it directly to the public internet without TLS and access controls.
 
-### Project layout
+Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
-```
-backend/
-  index.js            # Express app (API + auth + uploads + static frontend)
-  scripts/create-user.js  # First-account CLI
-  package.json
-frontend/
-  src/main.jsx        # The whole React app (single file)
-  src/style.css
-  vite.config.js      # Dev proxy for /api
-  index.html
-```
+## Known limitations
 
-## Deployment
+- Single-user application; there is no self-registration or multi-user role model.
+- Backup JSON excludes accounts, avatars and uploaded files; use a full directory backup for disaster recovery.
+- The focus timer is local to the browser; completed focus sessions are not persisted.
+- Notes are plain text, not Markdown-rendered.
+- Custom chapters are not supported through the UI. The chapter seed is maintained in source; startup migrations rename legacy rows in place and deactivate legacy syllabus records rather than deleting them.
+- Docker deployment is not provided or tested in v1.0.0.
 
-The simplest production setup is the same as Quick start: run `npm start` in
-`backend/` and keep the machine patched.
+## Contributing
 
-For anything beyond localhost:
-
-- **HTTPS** — terminate TLS with a reverse proxy (Caddy, nginx, Traefik) and
-  set `HOST=127.0.0.1` so the app itself only listens locally. If you want the
-  cookie `Secure` flag, set it behind HTTPS.
-- **Service supervision** — run under systemd or similar; `npm start` is the
-  only command.
-- **Backups** — the database is `data/neet-planner.db` (plus `-wal`/`-shm`
-  while running). Copy the file (or use the in-app **Export backup** JSON)
-  regularly. Stop the service before copying the raw file, or use the JSON
-  export.
-- **Uploads** — `uploads/` holds user files; back them up with the database.
-
-## Troubleshooting
-
-| Symptom | Likely cause / fix |
-| --- | --- |
-| `Database not found` from `create-user` | Start the server once first so the schema is created |
-| `A user already exists` from `create-user` | The app only allows one initial account by design |
-| Login returns `Too many attempts` | 10 failed logins per IP in 15 minutes; wait and retry |
-| Upload fails with `Unsupported file type` | Only `.pdf .jpg .jpeg .png .webp .mp4 .webm .mp3 .m4a .zip .doc/.docx .ppt/.pptx .xls/.xlsx .txt` are allowed |
-| Files return 401 | Uploaded files require login — check your session |
+Contributions should keep the single-file frontend and small Express backend architecture intact. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT is the proposed license for this release. The final `LICENSE` file will be added only after explicit release approval. Until then, the source is provided for review and verification, not as a published licensed release.

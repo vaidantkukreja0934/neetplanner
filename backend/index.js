@@ -13,6 +13,8 @@ const ROOT = path.resolve(__dirname, "..");
 const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, "data");
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(ROOT, "uploads");
 const DB_FILE = path.join(DATA_DIR, "neet-planner.db");
+const COOKIE_NAME = "neet_planner_session";
+const LEGACY_COOKIE_NAME = "jarvis_neet_session";
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -20,6 +22,26 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
+    "form-action 'self'; img-src 'self' data: blob:; media-src 'self' blob:; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src 'self' https://fonts.gstatic.com data:; script-src 'self'; connect-src 'self'"
+  );
+  next();
+});
+app.use((req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  const origin = req.get("origin");
+  if (origin) {
+    let host = "";
+    try { host = new URL(origin).host; } catch { host = ""; }
+    if (host !== req.get("host")) return res.status(403).json({ error: "Cross-origin request blocked" });
+  }
   next();
 });
 app.use(express.json({ limit: "10mb" }));
@@ -140,13 +162,6 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS focus_sessions (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  started_at TEXT,
-  ended_at TEXT,
-  minutes INTEGER DEFAULT 0,
-  task_id INTEGER
-);
 CREATE TABLE IF NOT EXISTS auth_users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
@@ -182,6 +197,20 @@ addColumnIfMissing("weekly_targets", "resource_id", "INTEGER");
 addColumnIfMissing("revisions", "resource_id", "INTEGER");
 addColumnIfMissing("revisions", "interval_days", "INTEGER DEFAULT 0");
 addColumnIfMissing("revisions", "status", "TEXT DEFAULT 'pending'");
+addColumnIfMissing("notes", "chapter_id", "INTEGER");
+addColumnIfMissing("tests", "physics", "REAL");
+addColumnIfMissing("tests", "chemistry", "REAL");
+addColumnIfMissing("tests", "biology", "REAL");
+addColumnIfMissing("tests", "pdf_path", "TEXT DEFAULT ''");
+addColumnIfMissing("tests", "analysis", "TEXT DEFAULT ''");
+addColumnIfMissing("tests", "created_at", "TEXT");
+const testColumns = db.prepare("PRAGMA table_info(tests)").all().map(x=>x.name);
+if (testColumns.includes("physics_score")) {
+  db.prepare("UPDATE tests SET physics=COALESCE(physics,physics_score,0),chemistry=COALESCE(chemistry,chemistry_score,0),biology=COALESCE(biology,biology_score,0),created_at=COALESCE(created_at,CURRENT_TIMESTAMP)").run();
+}
+if (testColumns.includes("notes")) {
+  db.prepare("UPDATE tests SET analysis=CASE WHEN COALESCE(analysis,'')='' THEN COALESCE(notes,'') ELSE analysis END").run();
+}
 if (db.prepare("PRAGMA table_info(revisions)").all().some(x=>x.name==="completed")) {
   db.prepare("UPDATE revisions SET status=CASE WHEN completed=1 THEN 'done' ELSE COALESCE(status,'pending') END WHERE status IS NULL OR status='pending'").run();
 }
@@ -215,14 +244,45 @@ const subjectId = Object.fromEntries(
   db.prepare("SELECT id, name FROM subjects").all().map(row => [row.name, row.id])
 );
 
-const renameOldOrganic = db.prepare(`UPDATE chapters SET name=? WHERE name=? AND subject_id=?`);
-renameOldOrganic.run(
-  "Organic Chemistry: Some Basic principles and Techniques (IUPAC Naming)",
-  "Organic Chemistry: Some Basic principles and Techniques",
-  subjectId.Chemistry
-);
+// Old databases used these names. Renaming in place keeps the chapter id, so
+// tasks, resources, revisions and notes stay attached.
+const CHAPTER_RENAMES = [
+  ["Chemistry", "Physical Chemistry", "Some Basic Concept of Chemistry", "Some Basic Concepts of Chemistry"],
+  ["Chemistry", "Physical Chemistry", "Redox Reaction", "Redox Reactions"],
+  ["Chemistry", "Inorganic Chemistry", "Coordination Compound", "Coordination Compounds"],
+  ["Chemistry", "Organic Chemistry", "Organic Chemistry: Some Basic principles and Techniques", "Organic Chemistry: Some Basic principles and Techniques (IUPAC Naming)"],
+  ["Chemistry", "Organic Chemistry", "Hydrocarbon", "Hydrocarbons"],
+  ["Biology", "Botany", "Cell - The Unit of Life", "Cell: The Unit of Life"],
+  ["Biology", "Botany", "Sexual Reproduction in Flowering Plant", "Sexual Reproduction in Flowering Plants"],
+  ["Biology", "Botany", "Principle of Inheritance and Variation", "Principles of Inheritance and Variation"],
+  ["Biology", "Botany", "Organisms and Population", "Organisms and Populations"],
+  ["Biology", "Zoology", "Excretory Products & their Elimination", "Excretory Products and their Elimination"],
+  ["Biology", "Zoology", "Locomotion & Movement", "Locomotion and Movement"],
+  ["Biology", "Zoology", "Neural Control & Coordination", "Neural Control and Coordination"],
+  ["Biology", "Zoology", "Chemical Coordination & Integration", "Chemical Coordination and Integration"],
+  ["Biology", "Zoology", "Human Health and Diseases", "Human Health and Disease"],
+  ["Biology", "Zoology", "Biotechnology: Principles & Processes", "Biotechnology: Principles and Processes"]
+];
 
-const findChapter = db.prepare("SELECT id FROM chapters WHERE subject_id=? AND unit=? AND name=? ORDER BY id LIMIT 1");
+const findChapterRow = db.prepare("SELECT id,active FROM chapters WHERE subject_id=? AND unit=? AND name=? ORDER BY active DESC,id LIMIT 1");
+const renameChapter = db.prepare("UPDATE chapters SET name=? WHERE id=?");
+function mergeChapter(sourceId, targetId) {
+  for (const table of ["tasks", "resources", "revisions", "notes", "weekly_targets"]) {
+    db.prepare(`UPDATE ${table} SET chapter_id=? WHERE chapter_id=?`).run(targetId, sourceId);
+  }
+  db.prepare("UPDATE chapters SET active=0 WHERE id=?").run(sourceId);
+}
+for (const [subject, unit, from, to] of CHAPTER_RENAMES) {
+  const sid = subjectId[subject];
+  if (!sid) continue;
+  const source = findChapterRow.get(sid, unit, from);
+  if (!source) continue;
+  const target = findChapterRow.get(sid, unit, to);
+  if (target && target.id !== source.id) mergeChapter(source.id, target.id);
+  else renameChapter.run(to, source.id);
+}
+
+const findChapter = db.prepare("SELECT id FROM chapters WHERE subject_id=? AND unit=? AND name=? ORDER BY active DESC,id LIMIT 1");
 const insertChapter = db.prepare("INSERT INTO chapters(subject_id,unit,name,sort_order,syllabus_version,active) VALUES(?,?,?,?,?,1)");
 const updateChapter = db.prepare("UPDATE chapters SET unit=?,name=?,sort_order=?,syllabus_version=?,active=1 WHERE id=?");
 const deactivateChapter = db.prepare("UPDATE chapters SET active=0 WHERE subject_id=? AND id=?");
@@ -257,9 +317,18 @@ function istParts(){
 function today(){ const p=istParts(); return `${p.year}-${p.month}-${p.day}`; }
 function istNow(){ const p=istParts(); return {date:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}:${p.second}`,timezone:"Asia/Kolkata"}; }
 function dateAddISO(base,days){ const d=new Date(base+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10); }
-function sendError(res, err) { console.error(err); res.status(500).json({error: err.message || String(err)}); }
+function sendError(res, err) { console.error(err); res.status(500).json({error:"Something went wrong"}); }
 function q(sql, params=[]) { return db.prepare(sql).all(...params); }
 function one(sql, params=[]) { return db.prepare(sql).get(...params); }
+function cleanUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch { return null; }
+}
+function validDate(value) { return /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")); }
 
 function hashPassword(password, saltHex){
   const salt=saltHex?Buffer.from(saltHex,"hex"):crypto.randomBytes(16);
@@ -272,12 +341,30 @@ function verifyPassword(password,user){
   return expected.length===hash.length&&crypto.timingSafeEqual(expected,hash);
 }
 function sessionHash(token){ return crypto.createHash("sha256").update(token).digest("hex"); }
-function setSessionCookie(res,token){ res.setHeader("Set-Cookie",`jarvis_neet_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60*60*24*30}`); }
-function clearSessionCookie(res){ res.setHeader("Set-Cookie","jarvis_neet_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"); }
+function cookieSecure(req){
+  if(process.env.COOKIE_SECURE==="true")return true;
+  if(process.env.COOKIE_SECURE==="false")return false;
+  return req.secure || req.get("x-forwarded-proto")==="https";
+}
+function cookieFlags(req){ return ["Path=/","HttpOnly","SameSite=Lax",cookieSecure(req)?"Secure":""].filter(Boolean).join("; "); }
+function setSessionCookie(req,res,token){ res.setHeader("Set-Cookie",`${COOKIE_NAME}=${token}; ${cookieFlags(req)}; Max-Age=${60*60*24*30}`); }
+function clearSessionCookie(req,res){
+  res.setHeader("Set-Cookie",[
+    `${COOKIE_NAME}=; ${cookieFlags(req)}; Max-Age=0`,
+    `${LEGACY_COOKIE_NAME}=; ${cookieFlags(req)}; Max-Age=0`
+  ]);
+}
+function sessionToken(req){
+  const cookies=(req.headers.cookie||"").split(";").map(x=>x.trim());
+  for(const name of [COOKIE_NAME,LEGACY_COOKIE_NAME]){
+    const raw=cookies.find(x=>x.startsWith(name+"="));
+    if(raw)return raw.slice(name.length+1);
+  }
+  return "";
+}
 function currentUser(req){
-  const raw=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("jarvis_neet_session="));
-  if(!raw)return null;
-  const token=raw.slice("jarvis_neet_session=".length);
+  const token=sessionToken(req);
+  if(!token)return null;
   const row=one(`SELECT u.id,u.username,u.display_name,u.avatar_path,s.id session_id,s.expires_at FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.token_hash=?`,[sessionHash(token)]);
   if(!row)return null;
   if(new Date(row.expires_at)<=new Date()){db.prepare("DELETE FROM auth_sessions WHERE id=?").run(row.session_id);return null;}
@@ -307,16 +394,18 @@ function recordLoginFailure(ip) {
   loginAttempts.set(ip, rec);
 }
 
+const DUMMY_SALT=crypto.randomBytes(16);
 app.post("/api/auth/login",(req,res)=>{
   if (loginBlocked(req.ip)) return res.status(429).json({error:"Too many attempts. Try again later."});
-  const username=String(req.body?.username||"").trim();
-  const password=String(req.body?.password||"");
+  const username=String(req.body?.username||"").trim().slice(0,64);
+  const password=String(req.body?.password||"").slice(0,256);
   const user=one("SELECT * FROM auth_users WHERE username=?",[username]);
-  if(!user||!verifyPassword(password,user)){recordLoginFailure(req.ip);return res.status(401).json({error:"Incorrect username or password"});}
+  if(!user){crypto.scryptSync(password,DUMMY_SALT,64);recordLoginFailure(req.ip);return res.status(401).json({error:"Incorrect username or password"});}
+  if(!verifyPassword(password,user)){recordLoginFailure(req.ip);return res.status(401).json({error:"Incorrect username or password"});}
   const token=crypto.randomBytes(32).toString("hex");
   const expires=new Date(Date.now()+30*24*60*60*1000).toISOString();
   db.prepare("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES(?,?,?)").run(sessionHash(token),user.id,expires);
-  setSessionCookie(res,token);
+  setSessionCookie(req,res,token);
   res.json({user:userWithAvatar(user)});
 });
 app.get("/api/auth/me",(req,res)=>{const u=currentUser(req);if(!u)return res.status(401).json({error:"Login required"});const sessions=one("SELECT COUNT(*) AS count FROM auth_sessions WHERE user_id=?",[u.id]);res.json({...userWithAvatar(u),session_count:sessions.count});});
@@ -388,8 +477,8 @@ app.post("/api/auth/profile",(req,res)=>{
 });
 app.post("/api/auth/change-password",(req,res)=>{
   const u=currentUser(req);if(!u)return res.status(401).json({error:"Login required"});
-  const current=String(req.body?.current_password||"");
-  const next=String(req.body?.new_password||"");
+  const current=String(req.body?.current_password||"").slice(0,256);
+  const next=String(req.body?.new_password||"").slice(0,256);
   if(next.length<6)return res.status(400).json({error:"New password must be at least 6 characters"});
   const user=one("SELECT * FROM auth_users WHERE id=?",[u.id]);
   if(!verifyPassword(current,user))return res.status(400).json({error:"Current password is incorrect"});
@@ -409,9 +498,9 @@ app.get("/api/auth/sessions",(req,res)=>{
   res.json({sessions:rows.map(x=>({id:x.id,created_at:x.created_at,expires_at:x.expires_at,current:x.id===u.session_id}))});
 });
 app.post("/api/auth/logout",(req,res)=>{
-  const raw=(req.headers.cookie||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("jarvis_neet_session="));
-  if(raw)db.prepare("DELETE FROM auth_sessions WHERE token_hash=?").run(sessionHash(raw.slice("jarvis_neet_session=".length)));
-  clearSessionCookie(res);res.json({ok:true});
+  const token=sessionToken(req);
+  if(token)db.prepare("DELETE FROM auth_sessions WHERE token_hash=?").run(sessionHash(token));
+  clearSessionCookie(req,res);res.json({ok:true});
 });
 
 
@@ -437,7 +526,7 @@ try {
 } catch(e) { console.error('Study Organizer migration warning:',e.message); }
 
 app.use("/api",(req,res,next)=>{
-  if(req.path.startsWith("/auth/"))return next();
+  if(req.path.startsWith("/auth/")||req.path==="/health"||req.path==="/time")return next();
   if(!currentUser(req))return res.status(401).json({error:"Login required"});
   next();
 });
@@ -466,7 +555,7 @@ app.get("/api/weeks", (_,res)=>res.json(q("SELECT * FROM study_weeks ORDER BY st
 app.post("/api/weeks",(req,res)=>{
   try {
     const {start_date,end_date,title="Study Week"}=req.body;
-    if(!start_date||!end_date) return res.status(400).json({error:"Choose both dates"});
+    if(!validDate(start_date)||!validDate(end_date)) return res.status(400).json({error:"Choose both dates"});
     if(end_date<start_date) return res.status(400).json({error:"End date must be after start date"});
     const r=db.prepare("INSERT INTO study_weeks(start_date,end_date,title) VALUES(?,?,?)").run(start_date,end_date,title);
     res.json(one("SELECT * FROM study_weeks WHERE id=?",[r.lastInsertRowid]));
@@ -475,7 +564,9 @@ app.post("/api/weeks",(req,res)=>{
 app.patch("/api/weeks/:id",(req,res)=>{
   try {
     const old=one("SELECT * FROM study_weeks WHERE id=?",[req.params.id]);
+    if(!old)return res.status(404).json({error:"Week not found"});
     const start=req.body.start_date??old.start_date,end=req.body.end_date??old.end_date,title=req.body.title??old.title;
+    if(!validDate(start)||!validDate(end))return res.status(400).json({error:"Choose valid dates"});
     if(end<start) return res.status(400).json({error:"End date must be after start date"});
     db.prepare("UPDATE study_weeks SET start_date=?,end_date=?,title=? WHERE id=?").run(start,end,title,req.params.id);
     res.json(one("SELECT * FROM study_weeks WHERE id=?",[req.params.id]));
@@ -520,7 +611,7 @@ app.get("/api/week",(req,res)=>{
 app.post("/api/tasks",(req,res)=>{
   try{
     const b=req.body;
-    if(!b.date||!b.subject||!b.title) return res.status(400).json({error:"Date, subject and title are required"});
+    if(!validDate(b.date)||!b.subject||!b.title) return res.status(400).json({error:"Date, subject and title are required"});
     const r=db.prepare(`INSERT INTO tasks(date,title,subject,chapter_id,resource_id,target_id,task_type,quantity,completed,completed_quantity,fixed,locked,estimated_minutes,notes)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       b.date,b.title,b.subject,b.chapter_id||null,b.resource_id||null,b.target_id||null,b.task_type||"Study",
@@ -533,8 +624,10 @@ app.post("/api/tasks",(req,res)=>{
 app.patch("/api/tasks/:id",(req,res)=>{
   try{
     const old=one("SELECT * FROM tasks WHERE id=?",[req.params.id]);
+    if(!old)return res.status(404).json({error:"Task not found"});
     const completed=req.body.completed===undefined?old.completed:(req.body.completed?1:0);
     const cq=req.body.completed_quantity===undefined?(completed?old.quantity:0):Number(req.body.completed_quantity)||0;
+    if(req.body.date!==undefined&&!validDate(req.body.date))return res.status(400).json({error:"Choose a valid date"});
     const vals={
       date:req.body.date??old.date,title:req.body.title??old.title,chapter_id:req.body.chapter_id??old.chapter_id,
       resource_id:req.body.resource_id??old.resource_id,task_type:req.body.task_type??old.task_type,
@@ -546,7 +639,11 @@ app.patch("/api/tasks/:id",(req,res)=>{
     res.json(one("SELECT * FROM tasks WHERE id=?",[req.params.id]));
   }catch(e){sendError(res,e)}
 });
-app.delete("/api/tasks/:id",(req,res)=>{db.prepare("DELETE FROM tasks WHERE id=?").run(req.params.id);res.json({ok:true})});
+app.delete("/api/tasks/:id",(req,res)=>{
+  const r=db.prepare("DELETE FROM tasks WHERE id=?").run(req.params.id);
+  if(!r.changes)return res.status(404).json({error:"Task not found"});
+  res.json({ok:true});
+});
 
 const storage=multer.diskStorage({
   destination:(_,__,cb)=>cb(null,UPLOAD_DIR),
@@ -569,10 +666,12 @@ app.post("/api/resources",upload.single("file"),(req,res)=>{
   try{
     const b=req.body;
     if(!b.chapter_id||!b.title) return res.status(400).json({error:"Chapter and title are required"});
+    const url=cleanUrl(b.url);
+    if(url===null)return res.status(400).json({error:"Link must start with http:// or https://"});
     const file=req.file?"/uploads/"+req.file.filename:"";
     const r=db.prepare(`INSERT INTO resources(chapter_id,title,type,source,url,path,duration,teacher,lecture_no,notes,provider,resource_kind,sort_order,external_id)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-      b.chapter_id,b.title,b.type||b.resource_kind||"Other",b.source||b.provider||"",b.url||"",file,
+      b.chapter_id,b.title,b.type||b.resource_kind||"Other",b.source||b.provider||"",url,file,
       Number(b.duration)||0,b.teacher||"",b.lecture_no?Number(b.lecture_no):null,b.notes||"",
       b.provider||"Other",b.resource_kind||b.type||"Other",Number(b.sort_order)||0,b.external_id||"");
     res.json(one("SELECT * FROM resources WHERE id=?",[r.lastInsertRowid]));
@@ -581,9 +680,12 @@ app.post("/api/resources",upload.single("file"),(req,res)=>{
 app.patch("/api/resources/:id",(req,res)=>{
   try{
     const old=one("SELECT * FROM resources WHERE id=?",[req.params.id]);
+    if(!old)return res.status(404).json({error:"Resource not found"});
     const b={...old,...req.body};
+    const url=cleanUrl(b.url);
+    if(url===null)return res.status(400).json({error:"Link must start with http:// or https://"});
     db.prepare(`UPDATE resources SET chapter_id=?,title=?,type=?,source=?,url=?,duration=?,teacher=?,lecture_no=?,notes=?,provider=?,resource_kind=?,sort_order=?,external_id=? WHERE id=?`)
-      .run(b.chapter_id,b.title,b.type||b.resource_kind||"Other",b.source||b.provider||"",b.url||"",Number(b.duration)||0,b.teacher||"",b.lecture_no?Number(b.lecture_no):null,b.notes||"",b.provider||"Other",b.resource_kind||b.type||"Other",Number(b.sort_order)||0,b.external_id||"",req.params.id);
+      .run(b.chapter_id,b.title,b.type||b.resource_kind||"Other",b.source||b.provider||"",url,Number(b.duration)||0,b.teacher||"",b.lecture_no?Number(b.lecture_no):null,b.notes||"",b.provider||"Other",b.resource_kind||b.type||"Other",Number(b.sort_order)||0,b.external_id||"",req.params.id);
     res.json(one("SELECT * FROM resources WHERE id=?",[req.params.id]));
   }catch(e){sendError(res,e)}
 });
@@ -598,10 +700,12 @@ app.delete("/api/resources/:id",(req,res)=>{
 app.post("/api/weekly-targets",(req,res)=>{
   try{
     const b=req.body;
-    if(!b.week_start||!b.week_end||!b.subject||!b.chapter_id) return res.status(400).json({error:"Week, subject and chapter are required"});
+    if(!validDate(b.week_start)||!validDate(b.week_end)||!b.subject||!b.chapter_id) return res.status(400).json({error:"Week, subject and chapter are required"});
+    if(b.week_end<b.week_start) return res.status(400).json({error:"End date must be after start date"});
     const amount=Math.max(1,Number(b.target_amount)||1);
     const dates=Array.isArray(b.dates)?b.dates.filter(Boolean):[];
     if(!dates.length) return res.status(400).json({error:"Choose at least one day"});
+    if(dates.length>366||!dates.every(validDate)) return res.status(400).json({error:"Choose valid days"});
     const r=db.prepare(`INSERT INTO weekly_targets(week_start,week_end,title,subject,chapter_id,resource_id,target_amount,unit,fixed,max_per_day,min_per_day,notes)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).run(
       b.week_start,b.week_end,b.title||`${b.task_type||"Study"} — ${b.chapter_name||"Chapter"}`,b.subject,b.chapter_id,b.resource_id||null,
@@ -628,32 +732,45 @@ app.delete("/api/weekly-targets/:id",(req,res)=>{
 app.post("/api/rebalance",(req,res)=>{
   try{
     const {start,end}=req.body;
-    if(!start||!end) return res.status(400).json({error:"Week dates required"});
-    const dates=[];for(let d=new Date(start+"T00:00:00");d<=new Date(end+"T00:00:00");d.setDate(d.getDate()+1)) dates.push(d.toISOString().slice(0,10));
+    if(!validDate(start)||!validDate(end)||end<start) return res.status(400).json({error:"Week dates required"});
+    const dates=[];for(let d=start;d<=end;d=dateAddISO(d,1)) dates.push(d);
     const pending=q(`SELECT * FROM tasks WHERE date BETWEEN ? AND ? AND completed=0 AND locked=0 AND fixed=0 ORDER BY id`,[start,end]);
     const todayDate=today();
     const usable=dates.filter(d=>d>=todayDate);
     if(!usable.length) return res.json({moved:0,tasks:[]});
     const byDay=Object.fromEntries(usable.map(d=>[d,0]));
+    let moved=0;
     pending.forEach(t=>{
-      const current=byDay[t.date]!==undefined?t.date:null;
-      if(current){byDay[current]++;return}
+      if(byDay[t.date]!==undefined){byDay[t.date]++;return}
       const dest=usable.reduce((a,b)=>byDay[a]<=byDay[b]?a:b);
-      db.prepare("UPDATE tasks SET date=? WHERE id=?").run(dest,t.id);byDay[dest]++;
+      db.prepare("UPDATE tasks SET date=? WHERE id=?").run(dest,t.id);byDay[dest]++;moved++;
     });
-    res.json({moved:pending.filter(t=>!byDay[t.date]).length,tasks:q("SELECT * FROM tasks WHERE date BETWEEN ? AND ? ORDER BY date,id",[start,end])});
+    res.json({moved,tasks:q("SELECT * FROM tasks WHERE date BETWEEN ? AND ? ORDER BY date,id",[start,end])});
   }catch(e){sendError(res,e)}
 });
 
 app.get("/api/revisions",(req,res)=>res.json(q(`SELECT rv.*,c.name chapter,r.title resource_title FROM revisions rv LEFT JOIN chapters c ON c.id=rv.chapter_id LEFT JOIN resources r ON r.id=rv.resource_id ORDER BY rv.due_date`)));
 app.post("/api/revisions",(req,res)=>{
-  const b=req.body;const r=db.prepare("INSERT INTO revisions(resource_id,chapter_id,due_date,interval_days,status,notes) VALUES(?,?,?,?,?,?)").run(b.resource_id||null,b.chapter_id||null,b.due_date,Number(b.interval_days)||0,"pending",b.notes||"");res.json(one("SELECT * FROM revisions WHERE id=?",[r.lastInsertRowid]));
+  const b=req.body;
+  if(!validDate(b.due_date))return res.status(400).json({error:"Choose a valid due date"});
+  const r=db.prepare("INSERT INTO revisions(resource_id,chapter_id,due_date,interval_days,status,notes) VALUES(?,?,?,?,?,?)").run(b.resource_id||null,b.chapter_id||null,b.due_date,Number(b.interval_days)||0,"pending",b.notes||"");res.json(one("SELECT * FROM revisions WHERE id=?",[r.lastInsertRowid]));
 });
-app.patch("/api/revisions/:id",(req,res)=>{const old=one("SELECT * FROM revisions WHERE id=?",[req.params.id]);db.prepare("UPDATE revisions SET due_date=?,status=?,notes=? WHERE id=?").run(req.body.due_date??old.due_date,req.body.status??old.status,req.body.notes??old.notes,req.params.id);res.json(one("SELECT * FROM revisions WHERE id=?",[req.params.id]))});
+app.patch("/api/revisions/:id",(req,res)=>{
+  const old=one("SELECT * FROM revisions WHERE id=?",[req.params.id]);
+  if(!old)return res.status(404).json({error:"Revision not found"});
+  const due=req.body.due_date??old.due_date;
+  if(!validDate(due))return res.status(400).json({error:"Choose a valid due date"});
+  const status=req.body.status??old.status;
+  if(!["pending","done","skipped"].includes(status))return res.status(400).json({error:"Invalid status"});
+  db.prepare("UPDATE revisions SET due_date=?,status=?,notes=? WHERE id=?").run(due,status,req.body.notes??old.notes,req.params.id);
+  res.json(one("SELECT * FROM revisions WHERE id=?",[req.params.id]));
+});
 
 app.get("/api/tests",(req,res)=>res.json(q("SELECT * FROM tests ORDER BY date DESC,id DESC")));
 app.post("/api/tests",upload.single("file"),(req,res)=>{
-  const b=req.body;const p=req.file?"/uploads/"+req.file.filename:"";
+  const b=req.body;
+  if(!b.name||!validDate(b.date))return res.status(400).json({error:"Test name and date are required"});
+  const p=req.file?"/uploads/"+req.file.filename:"";
   const r=db.prepare(`INSERT INTO tests(name,date,total_questions,attempted,correct,score,physics,chemistry,biology,pdf_path,analysis)
     VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(b.name,b.date,Number(b.total_questions)||0,Number(b.attempted)||0,Number(b.correct)||0,Number(b.score)||0,Number(b.physics)||0,Number(b.chemistry)||0,Number(b.biology)||0,p,b.analysis||"");
   res.json(one("SELECT * FROM tests WHERE id=?",[r.lastInsertRowid]));
@@ -661,7 +778,12 @@ app.post("/api/tests",upload.single("file"),(req,res)=>{
 
 app.get("/api/progress",(req,res)=>{
   const subject=q(`SELECT subject,COUNT(*) tasks,SUM(completed) completed,SUM(quantity) quantity,SUM(completed_quantity) done FROM tasks GROUP BY subject`);
-  const chapter=q(`SELECT c.id,c.name,s.name subject,COUNT(DISTINCT t.id) tasks,COALESCE(SUM(t.quantity),0) quantity,COALESCE(SUM(t.completed_quantity),0) done,COUNT(DISTINCT r.id) resources FROM chapters c JOIN subjects s ON s.id=c.subject_id LEFT JOIN tasks t ON t.chapter_id=c.id LEFT JOIN resources r ON r.chapter_id=c.id WHERE c.active=1 GROUP BY c.id ORDER BY s.id,c.sort_order`);
+  const chapter=q(`SELECT c.id,c.name,s.name subject,
+    (SELECT COUNT(*) FROM tasks t WHERE t.chapter_id=c.id) tasks,
+    (SELECT COALESCE(SUM(t.quantity),0) FROM tasks t WHERE t.chapter_id=c.id) quantity,
+    (SELECT COALESCE(SUM(t.completed_quantity),0) FROM tasks t WHERE t.chapter_id=c.id) done,
+    (SELECT COUNT(*) FROM resources r WHERE r.chapter_id=c.id) resources
+    FROM chapters c JOIN subjects s ON s.id=c.subject_id WHERE c.active=1 ORDER BY s.id,c.sort_order`);
   const tests=q("SELECT COUNT(*) count,COALESCE(AVG(score),0) avg FROM tests")[0];
   const activeRows=q(`SELECT date,SUM(completed_quantity) done FROM tasks WHERE completed_quantity>0 GROUP BY date ORDER BY date`);
   const active=new Set(activeRows.map(x=>x.date));
@@ -675,20 +797,54 @@ app.get("/api/progress",(req,res)=>{
 });
 
 app.get("/api/notes",(req,res)=>res.json(q("SELECT n.*,c.name chapter FROM notes n LEFT JOIN chapters c ON c.id=n.chapter_id ORDER BY n.created_at DESC")));
-app.post("/api/notes",(req,res)=>{const b=req.body;const r=db.prepare("INSERT INTO notes(title,body,chapter_id) VALUES(?,?,?)").run(b.title,b.body||"",b.chapter_id||null);res.json(one("SELECT * FROM notes WHERE id=?",[r.lastInsertRowid]))});
-app.delete("/api/notes/:id",(req,res)=>{db.prepare("DELETE FROM notes WHERE id=?").run(req.params.id);res.json({ok:true})});
+app.post("/api/notes",(req,res)=>{
+  const b=req.body;
+  if(!b.title)return res.status(400).json({error:"Note title is required"});
+  const r=db.prepare("INSERT INTO notes(title,body,chapter_id) VALUES(?,?,?)").run(b.title,b.body||"",b.chapter_id||null);
+  res.json(one("SELECT * FROM notes WHERE id=?",[r.lastInsertRowid]));
+});
+app.delete("/api/notes/:id",(req,res)=>{
+  const r=db.prepare("DELETE FROM notes WHERE id=?").run(req.params.id);
+  if(!r.changes)return res.status(404).json({error:"Note not found"});
+  res.json({ok:true});
+});
 
+// Insert parent rows before children; delete in the reverse order.
+const BACKUP_TABLES=["subjects","chapters","resources","study_weeks","weekly_targets","tasks","revisions","tests","notes","settings"];
+function cleanBackupRows(table,rows){
+  return rows.map(row=>{
+    if(table==="resources"){
+      const url=cleanUrl(row.url);
+      const p=String(row.path||"");
+      return {...row,url:url===null?"":url,path:p.startsWith("/uploads/")?"/uploads/"+path.basename(p):""};
+    }
+    if(table==="tests"){
+      const p=String(row.pdf_path||"");
+      return {...row,pdf_path:p.startsWith("/uploads/")?"/uploads/"+path.basename(p):""};
+    }
+    return row;
+  });
+}
 app.get("/api/backup/export",(req,res)=>{
-  const tables=["subjects","chapters","resources","study_weeks","tasks","weekly_targets","revisions","tests","notes","settings","focus_sessions"];
   const data={version:1,exported_at:new Date().toISOString(),tables:{}};
-  for(const table of tables)data.tables[table]=q(`SELECT * FROM ${table}`);
+  for(const table of BACKUP_TABLES)data.tables[table]=q(`SELECT * FROM ${table}`);
   res.setHeader("Content-Disposition",`attachment; filename="neet-planner-backup-${today()}.json"`);
   res.json(data);
 });
 app.post("/api/backup/import",(req,res)=>{
   try{const data=req.body;if(!data||!data.tables)return res.status(400).json({error:"Invalid planner backup"});
-    const tables=["subjects","chapters","resources","study_weeks","tasks","weekly_targets","revisions","tests","notes","settings","focus_sessions"];
-    const tx=db.transaction(()=>{for(const table of [...tables].reverse())db.prepare(`DELETE FROM ${table}`).run();for(const table of tables){const rows=Array.isArray(data.tables[table])?data.tables[table]:[];const cols=db.prepare(`PRAGMA table_info(${table})`).all().map(x=>x.name);for(const row of rows){const keys=cols.filter(k=>Object.prototype.hasOwnProperty.call(row,k));if(!keys.length)continue;db.prepare(`INSERT INTO ${table} (${keys.join(",")}) VALUES (${keys.map(()=>"?").join(",")})`).run(...keys.map(k=>row[k]));}}});
+    const tx=db.transaction(()=>{
+      for(const table of [...BACKUP_TABLES].reverse())db.prepare(`DELETE FROM ${table}`).run();
+      for(const table of BACKUP_TABLES){
+        const rows=cleanBackupRows(table,Array.isArray(data.tables[table])?data.tables[table]:[]);
+        const cols=db.prepare(`PRAGMA table_info(${table})`).all().map(x=>x.name);
+        for(const row of rows){
+          const keys=cols.filter(k=>Object.prototype.hasOwnProperty.call(row,k));
+          if(!keys.length)continue;
+          db.prepare(`INSERT INTO ${table} (${keys.join(",")}) VALUES (${keys.map(()=>"?").join(",")})`).run(...keys.map(k=>row[k]));
+        }
+      }
+    });
     tx();res.json({ok:true});
   }catch(e){sendError(res,e)}
 });
@@ -704,8 +860,22 @@ app.put("/api/settings",(req,res)=>{const st=db.prepare("INSERT INTO settings(ke
 
 
 
+app.use("/api",(req,res)=>res.status(404).json({error:"Not found"}));
+
 const dist=path.join(ROOT,"frontend","dist");
-app.use(express.static(dist));
-app.get("/{*splat}",(req,res)=>res.sendFile(path.join(dist,"index.html")));
+if(fs.existsSync(path.join(dist,"index.html"))){
+  app.use(express.static(dist));
+  app.get("/{*splat}",(req,res)=>res.sendFile(path.join(dist,"index.html")));
+}else{
+  app.get("/{*splat}",(req,res)=>res.status(503).send("Frontend build not found. Run npm run build in frontend."));
+}
+app.use((err,req,res,next)=>{
+  if(res.headersSent)return next(err);
+  if(err?.type==="entity.parse.failed")return res.status(400).json({error:"Invalid JSON body"});
+  if(err?.code==="LIMIT_FILE_SIZE")return res.status(413).json({error:"File is too large"});
+  if(err?.message==="Unsupported file type")return res.status(400).json({error:err.message});
+  console.error(err);
+  res.status(500).json({error:"Something went wrong"});
+});
 
 app.listen(PORT,HOST,()=>console.log(`NEET Planner running on http://${HOST}:${PORT}`));

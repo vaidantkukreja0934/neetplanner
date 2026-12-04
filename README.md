@@ -4,7 +4,7 @@
 
 NeetPlanner is a private, single-user web application that keeps your study plan, resources and progress on your own machine. It uses a local SQLite database and local file uploads — there is no external AI service, no cloud account and no required network dependency.
 
-> **Version:** v1.0.0 · **License:** MIT proposed (license file will be added after release approval)
+> **Version:** v1.0.0 · **License:** MIT
 
 ## Why NeetPlanner
 
@@ -186,4 +186,4 @@ Contributions should keep the single-file frontend and small Express backend arc
 
 ## License
 
-MIT is the proposed license for this release. The final `LICENSE` file will be added only after explicit release approval. Until then, the source is provided for review and verification, not as a published licensed release.
+This project is released under the MIT License. See the [LICENSE](LICENSE) file for the full terms.

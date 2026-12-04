@@ -76,7 +76,7 @@ These checks reduce risk; they do not prove the absence of every bug or security
 
 ## License
 
-MIT is proposed. The license file will be added after the project owner approves the release. Until then, no final license is granted by this repository.
+This project is released under the [MIT License](https://opensource.org/license/mit).
 
 ## Checksums
 

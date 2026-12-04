@@ -53,6 +53,19 @@ cd backend && npm start
 
 If you installed from a source archive instead of Git, replace step 3 with extracting the new archive over the existing source while leaving `data/` and `uploads/` untouched.
 
+### If you used the one-command installer
+
+Re-run the installer with the same directory (it asks for confirmation before
+refreshing application files and never touches `data/` or `uploads/`):
+
+```bash
+bash install.sh --dir ~/neet-planner-release --yes
+```
+
+The installer downloads the new release, verifies its checksum, reinstalls
+dependencies, rebuilds the frontend and skips first-account creation because a
+database already exists.
+
 ## Startup migrations
 
 At startup NeetPlanner:

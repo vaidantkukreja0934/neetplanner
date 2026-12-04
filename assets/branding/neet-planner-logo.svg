@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NeetPlanner logo">
+  <rect width="512" height="512" rx="112" fill="#0b0b0d"/>
+  <circle cx="256" cy="256" r="160" fill="none" stroke="#a96de8" stroke-width="40"/>
+  <circle cx="256" cy="256" r="64" fill="none" stroke="#a96de8" stroke-width="40"/>
+  <path d="M256 256 408 104" fill="none" stroke="#a96de8" stroke-width="40" stroke-linecap="round"/>
+  <path d="M408 104h96v96" fill="none" stroke="#a96de8" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

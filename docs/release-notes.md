@@ -51,7 +51,7 @@ See [chapter-manifest.md](chapter-manifest.md) for the full chapter-by-chapter c
 
 The release was checked locally with disposable data:
 
-- Backend automated tests: 11/11 passed.
+- Backend automated tests: 12/12 passed.
 - Frontend automated tests: 4/4 passed.
 - Frontend lint: 0 errors (35 existing warnings).
 - Production frontend build: successful.
@@ -80,4 +80,9 @@ This project is released under the [MIT License](https://opensource.org/license/
 
 ## Checksums
 
-Release artifact checksums are published separately with the release package. Verify them before deploying.
+Release artifact checksums are published in [`release/checksums.txt`](../release/checksums.txt) and verified by the installer before extraction:
+
+- `neet-planner-1.0.0.tar.gz` → `bda2fc42c8f33989856f6461aebeb47d4c284f2b5de36ebc9df5f26ecce769dd`
+- `neet-planner-1.0.0.zip` → `3066b56b3df3eb2db25698cf5ed6450aeb2eb8f18373eca20e9b65b54ae514d1`
+
+Verify them before deploying:

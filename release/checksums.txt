@@ -1,0 +1,6 @@
+# NeetPlanner release checksums
+# Format: <sha256>  <archive filename>
+# The installer (install.sh / install.ps1) fetches this file for the version
+# being installed and refuses to continue on mismatch.
+bda2fc42c8f33989856f6461aebeb47d4c284f2b5de36ebc9df5f26ecce769dd  neet-planner-1.0.0.tar.gz
+3066b56b3df3eb2db25698cf5ed6450aeb2eb8f18373eca20e9b65b54ae514d1  neet-planner-1.0.0.zip

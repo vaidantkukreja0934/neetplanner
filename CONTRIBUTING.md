@@ -11,7 +11,7 @@ Thanks for considering a contribution. This project is small on purpose — plea
 ## Development setup
 
 ```bash
-git clone <repository-url> neet-planner
+git clone https://github.com/vaidantkukreja0934/neetplanner.git neet-planner
 cd neet-planner
 cd backend && npm ci && cd ..
 cd frontend && npm ci && cd ..
@@ -53,6 +53,7 @@ gitleaks detect --source .. --log-opts '--all'
 - **Do not break the single-user privacy posture.** Roles and multi-tenancy are out of scope unless discussed first.
 - **Do not add AI/Ollama integration.** NeetPlanner deliberately operates without an external AI service.
 - **Do not add personal data or real screenshots.** Use the sanitized demo identity in documentation assets.
+- **Installer and scripts** must pass ShellCheck (`shellcheck install.sh start.sh stop.sh`) and keep the documented behaviors (checksum verification, never deleting `data/`/`uploads/`, safe to rerun). Windows PowerShell changes are marked experimental until verified on Windows.
 
 ## Code style
 

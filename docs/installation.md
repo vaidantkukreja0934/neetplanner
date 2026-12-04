@@ -1,176 +1,252 @@
 # Installation
 
-This guide installs NeetPlanner from source on a fresh machine. It assumes no existing database, no existing account and no private infrastructure. It has been verified from a clean clone using Node.js 22.
+This guide covers every supported way to install NeetPlanner. If you are not a
+developer, use the **one-command installer** on Linux or macOS. On Windows, use
+the manual steps (a PowerShell installer exists but is experimental).
 
-## 1. Requirements
+## Requirements
 
-- **Node.js 22 or newer** (`node --version`)
-- **npm 10 or newer** (`npm --version`)
-- A terminal and a modern web browser
-- About 100 MB of free disk space for dependencies, plus space for your own uploads
+- **Node.js 22 or newer** with npm 10+ — install from [nodejs.org](https://nodejs.org).
+- **Linux or macOS** for the one-command installer.
+- **Windows 10/11** for manual installation (PowerShell installer is experimental).
+- ~300 MB free disk space.
+- Internet access only during installation/update. The app itself runs offline.
 
-NeetPlanner does **not** require:
-
-- Docker
-- Ollama or any AI service
-- Tailscale or a VPN
-- A cloud account
-- A pre-existing database
-- Any personal server path
-
-## 2. Get the source
+Check your versions:
 
 ```bash
-git clone <repository-url> neetplanner
+node --version   # must be v22.x or newer
+npm --version    # should be 10.x or newer
+```
+
+---
+
+## Option 1 — One-command installer (Linux / macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
+```
+
+Prefer to review first? Download and run it in two steps:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh
+less install.sh
+bash install.sh
+```
+
+### What the installer does
+
+1. Checks that curl, tar, Node.js 22+ and npm are installed; gives clear
+   instructions if something is missing.
+2. Downloads the official release archive from GitHub
+   (`neet-planner-<version>.tar.gz`).
+3. Verifies the archive's SHA-256 checksum against the release checksum manifest.
+   If verification cannot be done, the installer stops.
+4. Extracts the application into `~/neet-planner-release` (or the directory you
+   pass with `--dir`).
+5. Installs dependencies (`npm ci`) and builds the frontend.
+6. Starts the application briefly, initializes the empty database, and helps you
+   create your **first account**.
+7. Prints how to start and stop the app and where your data lives.
+
+### Options
+
+| Option | Meaning |
+| --- | --- |
+| `--dir PATH` | Install to PATH instead of `~/neet-planner-release`. |
+| `--version v1.0.0` | Install a specific release version. |
+| `--yes` | Skip confirmation prompts (only when you are sure). |
+| `--help` | Show usage. |
+
+### If the directory already exists
+
+The installer never deletes anything. If the target directory already contains an
+installation, it asks for confirmation, then refreshes the application files and
+**leaves `data/` and `uploads/` untouched**.
+
+### If a prerequisite is missing
+
+The installer aborts with a clear message, e.g. *"Node.js was not found"*. Install
+the missing tool and run the installer again. Nothing is left behind (temporary
+files are cleaned up automatically).
+
+---
+
+## Option 2 — Manual installation
+
+This works on Linux, macOS and Windows. Every step is the same across platforms
+except the folder conventions (shown for both bash and PowerShell).
+
+### 2.1 Get the source
+
+Download the release archive from
+[the releases page](https://github.com/vaidantkukreja0934/neetplanner/releases)
+(`neet-planner-1.0.0.tar.gz`, or the `.zip` on Windows) and extract it.
+
+Or, if you want the development version:
+
+```bash
+git clone https://github.com/vaidantkukreja0934/neetplanner.git
 cd neetplanner
 ```
 
-If you received a source archive instead:
-
-```bash
-unzip neetplanner-v1.0.0-source.zip
-cd neetplanner-v1.0.0
-```
-
-## 3. Install dependencies
-
-Run these commands from the repository root:
+### 2.2 Install backend dependencies
 
 ```bash
 cd backend
 npm ci
-cd ../frontend
-npm ci
 cd ..
 ```
 
-`npm ci` uses the committed lockfiles and installs exactly the tested dependency versions.
-
-## 4. Build the frontend
+### 2.3 Install frontend dependencies and build
 
 ```bash
 cd frontend
+npm ci
 npm run build
 cd ..
 ```
 
-The build writes `frontend/dist/`. The backend serves that directory automatically. Do not edit files inside `dist/`; rebuild instead.
+> `npm ci` installs exactly the versions recorded in `package-lock.json` — no
+> surprises, no version drift.
 
-## 5. Start the backend once to initialize the database
+### 2.4 Create the first account
 
-Run from the repository root:
+The database is created automatically the first time the backend starts. Start it
+once, then create your account:
 
 ```bash
 cd backend
 npm start
 ```
 
-You should see a line like:
-
-```
-NEET Planner running on http://127.0.0.1:3001
-```
-
-On first start NeetPlanner creates:
-
-- `data/neet-planner.db` — the SQLite database
-- `uploads/` — uploaded files and avatars
-- The full schema, including 89 active NEET chapters
-
-Leave the server running for the next step, or stop it with `Ctrl+C` and restart it.
-
-## 6. Create the first account
-
-In a **second terminal**, from the repository root:
+In another terminal (while the backend is running):
 
 ```bash
 cd backend
 npm run create-user
 ```
 
-The script asks for:
+You will be asked for a username, a display name and a password (minimum 6
+characters). The account is stored only in your local database. There is no
+public registration page — this is intentional.
 
-1. Username (letters, numbers, dot, underscore or hyphen; 1–64 characters)
-2. Display name (optional, up to 80 characters)
-3. Password (at least 6, at most 256 characters)
-4. Password confirmation
+> **Windows (PowerShell):** run `npm start` and then `npm run create-user` in the
+> same way from the `backend` folder.
 
-For non-interactive setup, pipe exactly four lines:
-
-```bash
-printf 'student\nDemo Student\nmy-password\nmy-password\n' | DATA_DIR=../data npm run create-user
-```
-
-Account creation is intentionally a local command. There is no public registration endpoint, and the script refuses to run once any account exists.
-
-## 7. Sign in
-
-Open <http://localhost:3001> and sign in with the username and password you created.
-
-## 8. Verify the installation
+### 2.5 Start the app
 
 ```bash
-curl http://localhost:3001/api/health
+# from the project root
+cd backend
+npm start
 ```
 
-Expected response includes `{"ok":true}`. The chapter seed has been verified as:
+Then open [http://localhost:3001](http://localhost:3001) and sign in.
 
-| Division | Chapters |
-|---|---:|
-| Physics | 31 |
-| Physical Chemistry | 10 |
-| Inorganic Chemistry | 6 |
-| Organic Chemistry | 10 |
-| Botany | 17 |
-| Zoology | 15 |
-| **Total** | **89** |
+To stop it, press `Ctrl+C` in the terminal where it is running.
 
-See [chapter-manifest.md](chapter-manifest.md) for the full chapter-by-chapter list.
+---
 
-## Where files live
+## Option 3 — Experimental PowerShell installer (Windows)
 
-| Path | Contents |
-|---|---|
-| `data/neet-planner.db` | SQLite database (study data and accounts) |
-| `data/neet-planner.db-wal`, `data/neet-planner.db-shm` | SQLite WAL files while the server runs |
-| `uploads/` | Uploaded resources, test PDFs and avatars |
-| `frontend/dist/` | Built static frontend |
-| `backend/index.js` | Backend entry point |
+A PowerShell installer is included as `install.ps1` in the repository root. It
+mirrors the Linux/macOS installer, but it has **not been verified on a real
+Windows machine**, so it is marked experimental. The manual steps above are the
+supported Windows path.
 
-You can change the data and upload locations with `DATA_DIR` and `UPLOAD_DIR`. See [configuration.md](configuration.md). Relative paths are resolved from the directory where you start the backend.
-
-## Development mode (optional)
-
-For frontend hot reload, run the backend and Vite separately:
-
-```bash
-# Terminal 1
-cd backend && npm start
-
-# Terminal 2
-cd frontend && npm run dev
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Vite proxies `/api` to `http://localhost:${PORT:-3001}`. The backend must be running for login and data.
+It accepts `-InstallDir`, `-Version`, `-Yes`, and `-UserName` / `-DisplayName` /
+`-Password` parameters.
 
-## Production notes
+---
 
-Only **direct `npm start`** was verified for this release. For a long-running deployment, run the backend under your preferred process manager and place it behind a TLS-terminating reverse proxy if it is reachable beyond localhost.
+## First launch
 
-- Bind `HOST=127.0.0.1` when a reverse proxy handles connections.
-- Set `COOKIE_SECURE=true` for HTTPS deployments, or `false` for local HTTP.
-- Keep `data/` and `uploads/` on persistent storage and include them in backups.
-- Never expose the raw database or uploads directory over a public web server.
+1. Open [http://localhost:3001](http://localhost:3001).
+2. Sign in with the account you created.
+3. You land on the **Today** dashboard. The chapter list is already seeded with
+   all 89 NEET chapters.
+
+---
+
+## Starting and stopping the application
+
+If you installed with the installer, two helper scripts are included at the
+project root:
+
+| Command | What it does |
+| --- | --- |
+| `./start.sh` | Starts the backend, waits until it is healthy, prints the URL. |
+| `./stop.sh` | Stops the instance started by `./start.sh` (only that instance). |
+
+They honor the same environment variables as the backend (`PORT`, `HOST`,
+`DATA_DIR`, `UPLOAD_DIR`), so e.g. `PORT=3002 ./start.sh` works.
+
+If you did not use the installer, use `npm start` (backend folder) and
+`Ctrl+C` to stop.
+
+---
+
+## Where your data lives
+
+| What | Location (inside the project folder) |
+| --- | --- |
+| SQLite database | `data/neet-planner.db` |
+| Uploaded resources/PDFs | `uploads/` |
+| Server log (launcher only) | `data/neet-planner.log` |
+| PID file (launcher only) | `data/neet-planner.pid` |
+
+These paths are relative to the folder you start the backend from. To place them
+elsewhere, set `DATA_DIR` and `UPLOAD_DIR` — see [configuration.md](configuration.md).
+
+---
+
+## Updating
+
+See [upgrade.md](upgrade.md). The short version: always back up first; routine
+updates never require deleting the database.
+
+---
+
+## Uninstalling safely
+
+NeetPlanner is a normal folder of files. To uninstall:
+
+1. **Back up first** — see [backup-restore.md](backup-restore.md).
+2. Stop the app (`./stop.sh` or Ctrl+C).
+3. Delete the application folder.
+
+> Your **personal data is not deleted automatically**. The database
+> (`data/neet-planner.db`) and uploads (`uploads/`) live inside the application
+> folder. If you delete the whole folder, you delete them too. To keep them,
+> copy `data/` and `uploads/` somewhere safe before deleting the folder (or move
+> only the application files).
+
+### Removing your personal data
+
+If you want to erase everything, delete the whole installation folder. If you
+want to keep the app but start fresh, delete only `data/neet-planner.db` and the
+contents of `uploads/` (after a backup) — the next start recreates an empty
+database.
+
+---
 
 ## Troubleshooting
 
-| Symptom | What to check |
-|---|---|
-| `Database not found` from `create-user` | Start the backend once first so it can create `data/neet-planner.db`. Use the same `DATA_DIR` for both commands. |
-| Login page loads but sign-in fails | Confirm you created an account with the same `DATA_DIR`, and check the backend terminal for errors. |
-| Frontend shows a blank page | Run `npm run build` in `frontend/`; the backend serves `frontend/dist/`. |
-| Port 3001 is in use | Set `PORT=3002` for the backend and restart; the Vite dev proxy follows `PORT`. |
-| Uploads fail | Check `UPLOAD_DIR` permissions and that the file extension is on the allowlist and at most 100 MB. |
-| Cookies do not stick behind HTTPS | Set `COOKIE_SECURE=true` or ensure the proxy sends `X-Forwarded-Proto: https`. |
+| Problem | Fix |
+| --- | --- |
+| `node: command not found` | Install Node.js 22+ and reopen your terminal. |
+| `npm: command not found` | Use a Node.js distribution that includes npm. |
+| Port 3001 is busy | Start with `PORT=3002 ./start.sh` (or `PORT=3002 npm start` in `backend/`). |
+| Browser shows unstyled page | Stop the app, then run `npm run build` in `frontend/`, then restart. |
+| `npm run create-user` says database missing | Start the backend once first (it creates the DB). |
+| `npm run create-user` says an account exists | Only one account is allowed per installation. |
+| Docker-related errors | Docker is not used by NeetPlanner; ignore any Docker advice. |
+| Installer says checksum mismatch | The download was tampered with or interrupted — re-run the installer. |
 
-For more, see [faq.md](faq.md).
+More answers: [faq.md](faq.md).

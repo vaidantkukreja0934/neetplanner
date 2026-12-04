@@ -5,7 +5,7 @@ These steps verify a NeetPlanner source checkout independently of any personal i
 ## 1. Clean clone
 
 ```bash
-git clone <repository-url> neetplanner-verify
+git clone https://github.com/vaidantkukreja0934/neetplanner.git neetplanner-verify
 cd neetplanner-verify
 git status --short   # must be empty
 ```
@@ -103,13 +103,34 @@ Expected: no matches outside historical/neutral documentation references (there 
 
 ## 10. Checksums
 
-If a source archive is provided, verify its SHA-256:
+Release archives are verified against the checksum manifest in the repository
+(`release/checksums.txt`), which is also fetched by the installer (`install.sh` /
+`install.ps1`) before extraction. Verify a downloaded archive manually with:
 
 ```bash
-sha256sum -c SHA256SUMS
+sha256sum -c release/checksums.txt
 ```
 
-Expected: `OK`.
+For v1.0.0 (published before the manifest existed), the trusted values are:
+
+- `neet-planner-1.0.0.tar.gz` → `bda2fc42c8f33989856f6461aebeb47d4c284f2b5de36ebc9df5f26ecce769dd`
+- `neet-planner-1.0.0.zip` → `3066b56b3df3eb2db25698cf5ed6450aeb2eb8f18373eca20e9b65b54ae514d1`
+
+Expected: `OK` for the matching file. A mismatch means the download is corrupt or
+tampered with — do not install it.
+
+## 11. Installer verification (Linux/macOS)
+
+The one-command installer is verified with the same behavioral checks used in CI:
+
+- ShellCheck passes on `install.sh`, `start.sh`, `stop.sh`.
+- A clean install in a disposable directory installs the app, verifies the
+  checksum, creates the first account and reaches `/api/health`.
+- Error paths (missing Node.js, old Node.js, missing tools, download failure,
+  checksum mismatch, extraction failure) abort with clear messages and clean up
+  temporary files.
+- Re-running the installer against an existing directory prompts first and never
+  deletes `data/` or `uploads/`.
 
 ## Status meanings used in the release report
 

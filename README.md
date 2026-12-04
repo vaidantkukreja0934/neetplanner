@@ -1,189 +1,241 @@
-# NeetPlanner
+<p align="center">
+  <img src="assets/branding/neet-planner-logo.png" alt="NeetPlanner logo" width="120">
+</p>
 
-**A self-hosted NEET study planner for managing chapters, weekly schedules, revision, assessments and study progress.**
+<h1 align="center">NeetPlanner</h1>
 
-NeetPlanner is a private, single-user web application that keeps your study plan, resources and progress on your own machine. It uses a local SQLite database and local file uploads — there is no external AI service, no cloud account and no required network dependency.
+<p align="center">
+  <strong>A self-hosted NEET study planner for managing chapters, weekly schedules, revision, assessments and study progress.</strong>
+</p>
 
-> **Version:** v1.0.0 · **License:** MIT
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer"></a>
+  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-v1.0.0-blue" alt="Version v1.0.0"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/stack-Node.js%20%2B%20React%20%2B%20SQLite-blue" alt="Stack"></a>
+</p>
 
-## Why NeetPlanner
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="#data-storage-and-privacy">Privacy</a> ·
+  <a href="#backup-and-restore">Backup</a> ·
+  <a href="#updating">Updating</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#license">License</a>
+</p>
 
-- Plan study sessions by date with a flexible week board — no Monday/Sunday lock.
-- Track the current NEET syllabus: **89 active chapters** across Physics, Chemistry and Biology.
-- Attach lecture links, PDFs, notes, DPPs and other resources to chapters.
-- Schedule spaced revision (2 / 7 / 21 / 45 days or a custom interval).
-- Record mock tests with subject-wise analysis.
-- See streaks, subject progress, chapter progress and 7/30-day activity.
-- Use built-in study tools: focus timer, countdown, calculator, quick note and “what next”.
-- Export and import a complete planner backup as JSON.
-- Run entirely on your own hardware with a single local account.
+---
+
+## What is NeetPlanner?
+
+**NeetPlanner** is a private, self-hosted study planner built for students preparing
+for the NEET (National Eligibility cum Entrance Test).
+
+It keeps every part of your preparation in one place:
+
+- The complete NEET syllabus as an organised chapter list (89 chapters across Physics,
+  Chemistry and Biology).
+- A **Today** dashboard that shows a what you should do each day.
+- A **Weekly planner** for planning chapters and study targets across the week.
+- **Spaced revision** so topics come back for review before you forget them.
+- **Mock-test tracking** with per-subject scores and analysis.
+- Progress tracking, streaks and focus tools to keep you consistent.
+
+It is a **single-user application**: one person per installation. Everything runs on
+your own computer (or your own server), and your study data never leaves your
+machine—there is no cloud account, no telemetry, and no third-party server.
+
+> **Who is this for?** A NEET aspirant who wants a clean, private study planner
+> without creating an account on someone else's website.
+
+---
 
 ## Features
 
-| Area | What it does |
-|---|---|
-| Today | Date-based task list, completion ring, revision queue, reminders and streaks |
-| My Week | Custom date range, drag-free task management, weekly targets distributed across chosen days |
-| Chapters | Subject tabs, Chemistry/Biology divisions, chapter list, resources and progress counts |
-| Revision | Spaced-revision queue with status tracking |
-| Tests | Mock-test records with scores, attempts and subject breakdown |
-| Progress | Subject/chapter completion, average score, current/best streak and activity strips |
-| Study tools | Focus timer, break timer, countdown, calculator, quick notes and revision shortcuts |
-| Settings | Profile, avatar, password, active sessions and backup/restore |
-| Security | Salted scrypt password hashing, HttpOnly session cookies, login throttling, CSRF origin checks |
+| Feature | Description |
+| --- | --- |
+| 📅 **Today dashboard** | See today's tasks, revision queue, reminders and study stats at a glance. |
+| 📆 **Weekly planner** | Plan study targets per day, per chapter, for the whole week. |
+| 📚 **Chapter management** | The official NEET syllabus (89 chapters) with per-chapter progress. |
+| 🔗 **Chapter resources** | Store links, PDFs, videos, notes and lectures per chapter. |
+| 🔁 **Spaced revision** | Schedule reviews that come back at growing intervals. |
+| 📝 **Mock-test tracking** | Record test scores, per-subject marks and analysis. |
+| 📈 **Progress & streaks** | See completion, consistent-days streaks and 30-day activity. |
+| ⏱ **Focus timer & tools** | A built-in focus timer, countdown, calculator and quick notes. |
+| 🗒 **Notes** | Plain-text notes (per chapter or free-form). |
+| 💾 **Backup & restore** | Export your planner data to JSON or back up the whole data folder. |
+
+Everything you see is really implemented—no placeholders, no "coming soon".
+
+---
 
 ## Screenshots
 
-All screenshots show the real application with a generic demo account. Personal names, usernames and profile images have been replaced; EXIF metadata was removed.
-
-| Today | Weekly planner |
-|---|---|
+| | |
+|:---:|:---:|
+| **Today dashboard** | **Weekly planner** |
 | ![Today dashboard](docs/screenshots/today-dashboard.jpg) | ![Weekly planner](docs/screenshots/weekly-planner.jpg) |
-
-| Chapters | Revision |
-|---|---|
+| **Chapters** | **Revision** |
 | ![Chapters](docs/screenshots/chapters.jpg) | ![Revision](docs/screenshots/revision.jpg) |
-
-| Tests | Progress |
-|---|---|
+| **Tests** | **Progress** |
 | ![Tests](docs/screenshots/tests.jpg) | ![Progress](docs/screenshots/progress.jpg) |
-
-| Study tools | Settings |
-|---|---|
+| **Study tools** | **Settings** |
 | ![Study tools](docs/screenshots/study-tools.jpg) | ![Settings](docs/screenshots/settings.jpg) |
 
-## Technology stack
+> Screenshots show a demo account with sample layout; they are sanitized and contain
+> no personal information.
 
-- **Backend:** Node.js 22+, Express 5, better-sqlite3 (SQLite in WAL mode)
-- **Frontend:** React 19, Vite 6
-- **Storage:** one SQLite database plus an uploads directory
-- **Authentication:** local single account, scrypt password hashing, hashed session tokens
-- **Deployment:** run the backend and the built static frontend yourself; Docker is not part of this release
+---
 
 ## Requirements
 
-- Node.js **22 or newer** and npm 10 or newer
-- A POSIX-compatible shell (Linux/macOS) or Windows with Node.js installed
-- Enough disk space for your database and uploads
+- **Node.js 22 or newer** (with npm 10+), from [nodejs.org](https://nodejs.org).
+- A 64-bit Linux or macOS computer. Windows is supported through a manual
+  installation (and an experimental PowerShell installer).
+- ~300 MB of free disk space for dependencies plus your study data.
+- Internet access is needed **only** during installation and update to download
+  the application and its dependencies. The app itself runs fully offline.
 
-## Quick start
+## Installation
 
-```bash
-git clone <repository-url> neetplanner
-cd neetplanner
-
-# Backend
-cd backend
-npm ci
-cd ..
-
-# Frontend
-cd frontend
-npm ci
-npm run build
-cd ..
-
-# Start the backend from the repository root (it serves frontend/dist)
-cd backend
-npm start
-```
-
-Open `http://localhost:3001`. On first start the backend creates `data/neet-planner.db`, seeds the 89 active chapters and initializes the schema.
-
-Create the first account from a second terminal:
+### Option 1 — One-command installer (Linux / macOS)
 
 ```bash
-cd backend
-npm run create-user
+curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
 ```
 
-Enter a username, an optional display name and a password twice. Registration is deliberately **not** exposed over the network; only the first account can be created this way.
+If you prefer to inspect the script before running it:
 
-Then sign in at `http://localhost:3001`.
+```bash
+curl -fsSLO https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh
+less install.sh
+bash install.sh
+```
 
-## Documentation
+The installer will:
 
-- [Installation](docs/installation.md)
-- [Configuration](docs/configuration.md)
-- [Backup and restore](docs/backup-restore.md)
-- [Upgrade guide](docs/upgrade.md)
-- [FAQ](docs/faq.md)
-- [Chapter manifest and reconciliation](docs/chapter-manifest.md)
-- [Release notes](docs/release-notes.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+1. Check that Node.js 22+ and the needed tools are present.
+2. Download the official release archive from GitHub.
+3. Verify its SHA-256 checksum against the release checksum manifest.
+4. Install the app into `~/neet-planner-release` (change with `--dir`).
+5. Install dependencies, build the frontend, and help you create your first account.
 
-## Configuration
+Your data (`data/` and `uploads/`) is *never* touched or deleted by the installer.
 
-Configuration is through environment variables. The backend does **not** load `.env` files automatically; export variables in your shell or set them in your process manager. See [.env.example](.env.example) and [docs/configuration.md](docs/configuration.md).
+### Option 2 — Manual installation
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PORT` | `3001` | Backend HTTP port |
-| `HOST` | `0.0.0.0` | Bind address; use `127.0.0.1` behind a reverse proxy |
-| `DATA_DIR` | repository `data/` | Directory containing `neet-planner.db` |
-| `UPLOAD_DIR` | repository `uploads/` | Directory for uploaded files and avatars |
-| `COOKIE_SECURE` | inferred | Set `true` for HTTPS deployments, `false` for local HTTP |
+Full step-by-step instructions for Linux, macOS and Windows are in
+**[docs/installation.md](docs/installation.md)**.
+
+### First launch
+
+```bash
+cd ~/neet-planner-release
+./start.sh
+```
+
+Then open [http://localhost:3001](http://localhost:3001) and sign in with the
+account you created during installation.
+
+The first time you open the app you will be asked to create your account. The
+account is created *locally* on your machine—your username and password never
+leave your computer.
+
+---
+
+## Data storage and privacy
+
+- **Database:** SQLite file at `data/neet-planner.db` inside the install directory.
+- **Uploads:** chapter resources and test PDFs go into `uploads/`.
+- Your study data never leaves your machine unless **you** export or back it up.
+- The app has no telemetry, no analytics, and no external service calls at runtime.
+  (The only optional network use is loading the Inter we font from Google Fonts;
+  if you are offline the app falls back to system fonts.)
+- Passwords are stored using `scrypt` with a per-user salt. Session cookies are
+  HttpOnly, SameSite=Lax, and can be marked Secure when serving over HTTPS.
+
+See **[docs/configuration.md](docs/configuration.md)** for environment options and
+**[SECURITY.md](SECURITY.md)** for the security model.
 
 ## Backup and restore
 
-NeetPlanner stores your data in `DATA_DIR/neet-planner.db` and your files in `UPLOAD_DIR`.
+- **Quick backup (study data):** in the app, *Settings → Backup* → *Export JSON*.
+  This exports your planner data (chapters progress, tasks, revisions, tests,
+  notes, settings). Accounts and uploaded files are not included.
+- **Full backup (everything):** stop the app, then copy the whole `data/` and
+  `uploads/` folders somewhere safe.
+- **Restore:** in the app, *Settings → Backup* → *Import JSON* to restore planner
+  data. To restore a full backup, stop the app and copy the folders back.
 
-- **In-app export:** Settings → Backup → **Export backup** downloads a JSON file containing planner data (chapters, tasks, revisions, tests, notes, settings, resources). Accounts and passwords are deliberately excluded.
-- **In-app import:** Settings → Backup → **Import backup** replaces planner data on that server. It does not change accounts.
-- **Full server backup:** stop the backend, copy both `DATA_DIR` and `UPLOAD_DIR`, then start it again. Copying the SQLite file while the server is running is not a reliable backup.
-
-See [docs/backup-restore.md](docs/backup-restore.md) for step-by-step instructions, including WAL files and restore verification.
+Full details: **[docs/backup-restore.md](docs/backup-restore.md)**.
 
 ## Updating
 
-A routine update must **not** delete the database or uploads directory. Stop the backend, update the source, run `npm ci` in both `backend/` and `frontend/`, rebuild the frontend, and start the backend again. Startup migrations are idempotent and preserve chapter IDs. See [docs/upgrade.md](docs/upgrade.md).
+Routine updates never require deleting your database.
 
-## Development
+- **If you installed with the installer:** run the same installer command again
+  (`bash install.sh --dir ~/neet-planner-release --yes`)—it refreshes application
+  files and leaves `data/` and `uploads/` untouched.
+- **If you installed from git:** see **[docs/upgrade.md](docs/upgrade.md)**.
 
-```bash
-# Terminal 1: backend API
-cd backend && npm start
+Always make a backup before updating. Details: **[docs/upgrade.md](docs/upgrade.md)**.
 
-# Terminal 2: Vite dev server with /api proxy
-cd frontend && npm run dev
-```
+---
 
-The Vite dev server proxies `/api` to `http://localhost:${PORT:-3001}`. You still need the backend running for login and data.
+## Documentation
 
-Run checks:
+| Guide | What it covers |
+| --- | --- |
+| [Installation](docs/installation.md) | One-command and manual install, first account, start/stop, uninstall. |
+| [Configuration](docs/configuration.md) | Environment variables, data locations, HTTPS, running as a service. |
+| [Backup & restore](docs/backup-restore.md) | JSON export vs full backup, restore, verification. |
+| [Updating](docs/upgrade.md) | Safe in-place updates, rollback, never losing data. |
+| [FAQ](docs/faq.md) | Answers to common beginner questions. |
+| [Chapter manifest](docs/chapter-manifest.md) | The 89-chapter syllabus and its reconciliation with the historical 87. |
+| [Release notes](docs/release-notes.md) | What is in v1.0.0. |
+| [Release verification](docs/release-verification.md) | How the release was verified. |
 
-```bash
-cd backend && npm test
-cd frontend && npm test && npm run lint && npm run build
-```
+## Troubleshooting
 
-## Security notes
+- **`node: command not found`** — install Node.js 22+ and reopen your terminal.
+- **Port 3001 already in use** — set a different port, e.g. `PORT=3002 ./start.sh`.
+- **I forgot my password** — see [the FAQ](docs/faq.md#what-if-i-forget-my-password).
+- **The app loads but looks unstyled** — make sure you ran `npm run build` in the
+  frontend folder (the installer does this for you).
 
-- Passwords are hashed with `scrypt` using a per-user random salt; plaintext passwords are never stored.
-- Session tokens are random and stored only as SHA-256 hashes; cookies are `HttpOnly` and `SameSite=Lax`.
-- Behind HTTPS, set `COOKIE_SECURE=true` (or terminate TLS at a proxy that sends `X-Forwarded-Proto: https`). For local HTTP, set `COOKIE_SECURE=false`.
-- State-changing requests are rejected when the `Origin` header does not match the host.
-- Response headers include `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, COOP and a restrictive CSP.
-- Uploads are limited to an allowlist of common document/image/media/archive extensions and a 100 MB size cap.
-- Login attempts are throttled per IP address (10 failures → 15-minute lockout).
-- NeetPlanner is intended for a trusted single-user deployment. Do not expose it directly to the public internet without TLS and access controls.
-
-Report security issues privately as described in [SECURITY.md](SECURITY.md).
+More: **[docs/faq.md](docs/faq.md)**.
 
 ## Known limitations
 
-- Single-user application; there is no self-registration or multi-user role model.
-- Backup JSON excludes accounts, avatars and uploaded files; use a full directory backup for disaster recovery.
-- The focus timer is local to the browser; completed focus sessions are not persisted.
-- Notes are plain text, not Markdown-rendered.
-- Custom chapters are not supported through the UI. The chapter seed is maintained in source; startup migrations rename legacy rows in place and deactivate legacy syllabus records rather than deleting them.
-- Docker deployment is not provided or tested in v1.0.0.
+- Single-user: one account per installation. (This is by design for privacy.)
+- No custom-chapter UI: the chapter list is the official NEET seed; editing it by
+  hand is not supported and may be overwritten by startup migration.
+- Notes are plain text (not Markdown).
+- The focus timer is not persisted between sessions.
+- Docker images are not provided; installation is native Node.js.
+
+---
 
 ## Contributing
 
-Contributions should keep the single-file frontend and small Express backend architecture intact. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before
+opening an issue or pull request. All releases are published only after explicit
+review and approval.
+
+## Security reporting
+
+If you find a security issue, please report it privately—see
+**[SECURITY.md](SECURITY.md)** for how.
+
+---
 
 ## License
 
-This project is released under the MIT License. See the [LICENSE](LICENSE) file for the full terms.
+NeetPlanner is released under the **MIT License**. See [LICENSE](LICENSE).
+
+---
+
+<p align="center"><sub>Built with ❤️ for NEET aspirants. Self-hosted, private, yours.</sub></p>

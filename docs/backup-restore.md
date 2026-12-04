@@ -106,6 +106,9 @@ sqlite3 data/neet-planner.db "SELECT COUNT(*) FROM chapters WHERE active=1;"
 
 Expected chapter count: `89`.
 
+> The `sqlite3` command is a small CLI tool. If it is not installed, verify the
+> same things by signing in and checking the Chapters page (89 chapters) instead.
+
 ## Schedule
 
 Back up before every upgrade and at a regular interval that matches how much work you are willing to lose. Store at least one backup off the machine.

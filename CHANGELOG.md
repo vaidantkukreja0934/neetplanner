@@ -6,7 +6,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0] - 2026-12-04
 
-First public release. Prepared from the sanitized repository; publication is pending explicit approval.
+First public release.
 
 ### Added
 
@@ -59,4 +59,18 @@ First public release. Prepared from the sanitized repository; publication is pen
 
 ## [Unreleased]
 
-No unreleased changes.
+### Added
+
+- One-command installer `install.sh` (Linux/macOS) with checksum verification, existing-install protection and first-account setup.
+- Experimental PowerShell installer `install.ps1` (Windows) for review, not yet verified on Windows.
+- `start.sh` / `stop.sh` launcher scripts with PID tracking so only the instance started by the launcher is stopped.
+- `release/checksums.txt` manifest used by the installer for archive verification.
+- Branding assets under `assets/branding/` and README logo header.
+
+### Changed
+
+- README redesigned as a professional landing page (logo, badges, features, all eight screenshots, one-command installation, docs table).
+- Installation guide rewritten with one-command, manual (Linux/macOS/Windows) and experimental installer paths, plus a safe-uninstall section.
+- FAQ expanded with beginner questions (internet/AI/Docker, data location, password reset, move machines, uninstall, multi-user, custom chapters).
+- Release verification guide now references the real repository and the checksum manifest, and documents installer verification.
+- Fixed verification test counts (backend 12/12, frontend 4/4) across docs.

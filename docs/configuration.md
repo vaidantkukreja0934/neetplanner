@@ -35,6 +35,18 @@ Run that command from `backend/` or set the working directory in your process ma
 
 The cookie name is `neet_planner_session`. For upgrade compatibility, the previous `jarvis_neet_session` cookie is still accepted until it expires; old cookies are cleared on logout.
 
+### Using the launcher scripts
+
+The included `./start.sh` and `./stop.sh` scripts pass the same environment
+variables through. For example, to run on port 3002 with data elsewhere:
+
+```bash
+PORT=3002 DATA_DIR=/srv/neetplanner/data ./start.sh
+```
+
+The launcher defaults to the folder's `data/` and `uploads/` when the variables
+are unset.
+
 ## Application settings
 
 User-facing preferences (theme-related settings, planner preferences and similar values) are stored in the `settings` table and edited in the Settings page. They are included in backup JSON. They are not environment variables.

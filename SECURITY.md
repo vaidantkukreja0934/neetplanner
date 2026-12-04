@@ -37,6 +37,7 @@ Only the latest release is supported. Patch releases are cut when a vulnerabilit
 - Password change invalidates all other sessions; users can review and revoke active sessions in Settings.
 - The application does not load `.env` automatically. Export variables in the process environment or configure your service manager.
 - NeetPlanner has no rate limit on authenticated API writes beyond the login throttle; keep it on a private network.
+- The installer verifies the release archive's SHA-256 against a trusted manifest before extracting. Download `install.sh` only from the official repository URL printed in the README.
 
 ## Security-relevant areas
 

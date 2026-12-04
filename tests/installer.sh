@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+#
+# Behavioral tests for install.sh / start.sh / stop.sh.
+#
+# Runs the installer against a local fake GitHub server (python3 http.server)
+# serving a fixture release archive and checksum manifest, so no real network
+# is needed for the download/verification paths. `npm ci` still uses the real
+# npm registry (as a real install would).
+#
+# Usage: bash tests/installer.sh
+# Requires: curl, tar, sha256sum, python3, node >=22, npm.
+
+set -u
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d /tmp/np-install-test.XXXXXX)"
+FAKE="$WORK/gh"
+INST="$WORK/fakehome"
+mkdir -p "$FAKE/v1.0.0/release" "$INST"
+PORT_HTTP=39871
+PORT_APP=3999
+
+PASS=0; FAIL=0
+note() { printf '\n== %s ==\n' "$*"; }
+ok()   { PASS=$((PASS+1)); echo "  ok: $*"; }
+bad()  { FAIL=$((FAIL+1)); echo "  FAIL: $*"; }
+
+# ---- fixture ----------------------------------------------------------------
+note "Building fixture release archive"
+if ! tar -czf "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" \
+     --exclude=.git --exclude=node_modules --exclude=dist \
+     --exclude=data --exclude=uploads --exclude=tests \
+     --transform='flags=r;s|^|neet-planner-1.0.0/|' \
+     -C "$REPO" .; then
+  echo "cannot build fixture archive"; exit 2
+fi
+SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+
+python3 -m http.server "$PORT_HTTP" --bind 127.0.0.1 --directory "$FAKE" >"$WORK/http.log" 2>&1 &
+HTTP_PID=$!
+cleanup() {
+  kill "$HTTP_PID" 2>/dev/null || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+for _ in $(seq 1 40); do
+  if curl -fsS "http://127.0.0.1:$PORT_HTTP/v1.0.0/release/checksums.txt" >/dev/null 2>&1; then break; fi
+  sleep 0.25
+done
+
+export NEET_DOWNLOAD_BASE="http://127.0.0.1:$PORT_HTTP"
+export NEET_MANIFEST_BASE="http://127.0.0.1:$PORT_HTTP"
+export HOME="$INST"
+
+run_install() { # args... ; returns exit code, prints output path
+  local out="$WORK/install.out"
+  local dir="$1"; shift
+  timeout 300 bash "$REPO/install.sh" --dir "$dir" "$@" >"$out" 2>&1
+  echo "$out"
+}
+contains() { grep -q "$2" "$1"; }
+
+# ---- T01 help ----------------------------------------------------------------
+note "T01: --help exits 0"
+if timeout 30 bash "$REPO/install.sh" --help >/dev/null 2>&1; then ok "help"; else bad "help exit"; fi
+
+# Tool wrappers: a minimal PATH that shadows the real tools. `bash` itself
+# must be present or the script cannot start.
+make_wrapper() { # dir
+  mkdir -p "$1"
+  ln -s "$(command -v bash)" "$1/bash"
+  for t in curl tar sha256sum mkdir cp mv rm rmdir seq sleep uname mktemp find head tail cut tr awk grep sed printf echo pwd readlink dirname basename xargs kill ln sort date cat env; do
+    p="$(command -v "$t" 2>/dev/null)" && ln -s "$p" "$1/$t"
+  done
+}
+
+# ---- T02 missing curl ---------------------------------------------------------
+note "T02: missing curl is reported"
+{
+  make_wrapper "$WORK/bin-nocurl"
+  rm "$WORK/bin-nocurl/curl"
+  PATH="$WORK/bin-nocurl" bash "$REPO/install.sh" --dir "$WORK/t02" >"$WORK/t02.out" 2>&1
+  echo $? > "$WORK/t02.rc"
+}
+if contains "$WORK/t02.out" "missing required tool: curl" && [ "$(cat "$WORK/t02.rc")" -ne 0 ]; then ok "missing curl"; else bad "missing curl"; fi
+
+# ---- T03 missing node ---------------------------------------------------------
+note "T03: missing node is reported"
+{
+  make_wrapper "$WORK/bin-nonode"
+  rm "$WORK/bin-nonode/node" 2>/dev/null || true
+  PATH="$WORK/bin-nonode" bash "$REPO/install.sh" --dir "$WORK/t03" >"$WORK/t03.out" 2>&1
+  echo $? > "$WORK/t03.rc"
+}
+if contains "$WORK/t03.out" "Node.js was not found" && [ "$(cat "$WORK/t03.rc")" -ne 0 ]; then ok "missing node"; else bad "missing node"; fi
+
+# ---- T04 old node ---------------------------------------------------------------
+note "T04: old node (v18) is refused"
+{
+  make_wrapper "$WORK/bin-oldnode"
+  printf '#!/usr/bin/env bash\necho v18.19.0\n' > "$WORK/bin-oldnode/node"
+  chmod +x "$WORK/bin-oldnode/node"
+  PATH="$WORK/bin-oldnode" bash "$REPO/install.sh" --dir "$WORK/t04" >"$WORK/t04.out" 2>&1
+  echo $? > "$WORK/t04.rc"
+}
+if contains "$WORK/t04.out" "too old" && [ "$(cat "$WORK/t04.rc")" -ne 0 ]; then ok "old node"; else bad "old node"; fi
+
+# ---- T05 download failure ---------------------------------------------------------
+note "T05: download failure is reported"
+out="$(run_install "$WORK/t05" --version v9.9.9 --yes)"
+if contains "$out" "download failed"; then ok "download failure"; else bad "download failure"; fi
+
+# ---- T06 checksum mismatch --------------------------------------------------------
+note "T06: checksum mismatch aborts"
+cp "$FAKE/v1.0.0/release/checksums.txt" "$FAKE/v1.0.0/release/checksums.good"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$(printf '%064d' 0)" > "$FAKE/v1.0.0/release/checksums.txt"
+out="$(run_install "$WORK/t06" --yes)"
+mv "$FAKE/v1.0.0/release/checksums.good" "$FAKE/v1.0.0/release/checksums.txt"
+if contains "$out" "checksum mismatch"; then ok "checksum mismatch"; else bad "checksum mismatch"; fi
+
+# ---- T07 extraction failure ---------------------------------------------------------
+note "T07: extraction failure is reported"
+cp "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good"
+echo "not a tarball" > "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
+BAD_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$BAD_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+out="$(run_install "$WORK/t07" --yes)"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
+if contains "$out" "extraction failed"; then ok "extraction failure"; else bad "extraction failure"; fi
+
+# ---- T08 existing-dir protection -----------------------------------------------------
+note "T08: existing non-empty dir requires confirmation"
+mkdir -p "$WORK/t08"
+echo keepme > "$WORK/t08/marker"
+out="$(run_install "$WORK/t08" </dev/null)"
+if contains "$out" "installation cancelled" && [ -f "$WORK/t08/marker" ]; then ok "existing-dir protection"; else bad "existing-dir protection"; fi
+
+# ---- T09 clean E2E install ------------------------------------------------------------
+note "T09: clean install, first account, start/stop, login, health"
+export NEET_USERNAME=demo NEET_DISPLAY_NAME='Demo Student' NEET_PASSWORD=correct-horse-battery
+out="$(run_install "$WORK/inst09" --yes)"
+unset NEET_USERNAME NEET_DISPLAY_NAME NEET_PASSWORD
+if [ ! -f "$WORK/inst09/data/neet-planner.db" ]; then bad "database created"; echo "$out" | tail -20; else ok "database created"; fi
+if [ ! -d "$WORK/inst09/frontend/dist" ]; then bad "frontend built"; echo "$out" | tail -20; else ok "frontend built"; fi
+
+note "T09b: start.sh starts, reports already-running on second start"
+( cd "$WORK/inst09" && PORT="$PORT_APP" DATA_DIR="$WORK/inst09/data" UPLOAD_DIR="$WORK/inst09/uploads" timeout 60 ./start.sh ) >"$WORK/start1.out" 2>&1
+if ! contains "$WORK/start1.out" "started"; then bad "start.sh first start"; cat "$WORK/start1.out"; else ok "start.sh first start"; fi
+if ! curl -fsS "http://127.0.0.1:$PORT_APP/api/health" >/dev/null 2>&1; then bad "health after start"; else ok "health after start"; fi
+( cd "$WORK/inst09" && PORT="$PORT_APP" timeout 60 ./start.sh ) >"$WORK/start2.out" 2>&1
+if ! contains "$WORK/start2.out" "already running"; then bad "second start reported"; cat "$WORK/start2.out"; else ok "second start reported"; fi
+
+note "T09c: login + /api/auth/me"
+COOKIE="$WORK/cookies.txt"
+curl -fsS -c "$COOKIE" -H 'Content-Type: application/json' \
+  -d '{"username":"demo","password":"correct-horse-battery"}' \
+  "http://127.0.0.1:$PORT_APP/api/auth/login" >/dev/null 2>&1
+if ! curl -fsS -b "$COOKIE" "http://127.0.0.1:$PORT_APP/api/auth/me" | grep -q demo; then bad "login/me"; else ok "login/me"; fi
+
+note "T09d: stop.sh stops only the launcher instance"
+( cd "$WORK/inst09" && DATA_DIR="$WORK/inst09/data" timeout 60 ./stop.sh ) >"$WORK/stop.out" 2>&1
+if ! contains "$WORK/stop.out" "stopped"; then bad "stop.sh"; cat "$WORK/stop.out"; else ok "stop.sh"; fi
+if curl -fsS --max-time 2 "http://127.0.0.1:$PORT_APP/api/health" >/dev/null 2>&1; then bad "server still up after stop"; else ok "server down after stop"; fi
+
+# ---- T10 rerun --------------------------------------------------------------
+note "T10: rerunning the installer is safe"
+export NEET_USERNAME=demo2 NEET_PASSWORD=correct-horse-battery
+out="$(run_install "$WORK/inst09" --yes)"
+unset NEET_USERNAME NEET_PASSWORD
+if [ ! -f "$WORK/inst09/data/neet-planner.db" ]; then bad "rerun kept database"; else ok "rerun kept database"; fi
+if contains "$out" "skipping first-account"; then ok "rerun skipped account creation"; else bad "rerun account skip"; fi
+
+# ---- T11 no production paths --------------------------------------------------
+note "T11: no production paths touched"
+if [ -d "$REPO/data" ] || [ -d "$REPO/uploads" ]; then bad "repo data/uploads exist"; else ok "no repo data/uploads"; fi
+if find "$REPO" -maxdepth 2 -name 'neet-planner.db' | grep -q .; then bad "database inside repo"; else ok "no database inside repo"; fi
+
+# ---- summary ------------------------------------------------------------------
+echo
+echo "installer tests: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ]

@@ -57,16 +57,16 @@ machine—there is no cloud account, no telemetry, and no third-party server.
 
 | Feature | Description |
 | --- | --- |
-| 📅 **Today dashboard** | See today's tasks, revision queue, reminders and study stats at a glance. |
-| 📆 **Weekly planner** | Plan study targets per day, per chapter, for the whole week. |
-| 📚 **Chapter management** | The official NEET syllabus (89 chapters) with per-chapter progress. |
-| 🔗 **Chapter resources** | Store links, PDFs, videos, notes and lectures per chapter. |
-| 🔁 **Spaced revision** | Schedule reviews that come back at growing intervals. |
-| 📝 **Mock-test tracking** | Record test scores, per-subject marks and analysis. |
-| 📈 **Progress & streaks** | See completion, consistent-days streaks and 30-day activity. |
-| ⏱ **Focus timer & tools** | A built-in focus timer, countdown, calculator and quick notes. |
-| 🗒 **Notes** | Plain-text notes (per chapter or free-form). |
-| 💾 **Backup & restore** | Export your planner data to JSON or back up the whole data folder. |
+|  **Today dashboard** | See today's tasks, revision queue, reminders and study stats at a glance. |
+|  **Weekly planner** | Plan study targets per day, per chapter, for the whole week. |
+|  **Chapter management** | The official NEET syllabus (89 chapters) with per-chapter progress. |
+|  **Chapter resources** | Store links, PDFs, videos, notes and lectures per chapter. |
+|  **Spaced revision** | Schedule reviews that come back at growing intervals. |
+|  **Mock-test tracking** | Record test scores, per-subject marks and analysis. |
+|  **Progress & streaks** | See completion, consistent-days streaks and 30-day activity. |
+|  **Focus timer & tools** | A built-in focus timer, countdown, calculator and quick notes. |
+|  **Notes** | Plain-text notes (per chapter or free-form). |
+|  **Backup & restore** | Export your planner data to JSON or back up the whole data folder. |
 
 Everything you see is really implemented—no placeholders, no "coming soon".
 
@@ -85,8 +85,8 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 | **Study tools** | **Settings** |
 | ![Study tools](docs/screenshots/study-tools.jpg) | ![Settings](docs/screenshots/settings.jpg) |
 
-> Screenshots show a demo account with sample layout; they are sanitized and contain
-> no personal information.
+> Screenshots show a demo account with no personal information. Fresh light and dark
+> variants are available in `docs/screenshots-v1.0.2/light` and `docs/screenshots-v1.0.2/dark`.
 
 ---
 
@@ -158,8 +158,7 @@ leave your computer.
 - **Uploads:** chapter resources and test PDFs go into `uploads/`.
 - Your study data never leaves your machine unless **you** export or back it up.
 - The app has no telemetry, no analytics, and no external service calls at runtime.
-  (The only optional network use is loading the Inter we font from Google Fonts;
-  if you are offline the app falls back to system fonts.)
+  No web font is loaded from a CDN; the app uses your system fonts.
 - Passwords are stored using `scrypt` with a per-user salt. Session cookies are
   HttpOnly, SameSite=Lax, and can be marked Secure when serving over HTTPS.
 

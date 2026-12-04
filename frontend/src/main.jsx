@@ -5,6 +5,17 @@ import "./style.css";
 const API="/api";
 const SUBJECTS=["Physics","Chemistry","Biology"];
 const ACTIVITIES=["Lecture","DPP","PYQ","NCERT","Revision","Questions","Test","Notes","Other"];
+const THEME_KEY="neet-planner-theme";
+
+function OfficialLogo({size=44}){
+ return <img src="/neet-planner-logo.svg" width={size} height={size} alt="" aria-hidden="true" className="officialLogo" />;
+}
+
+function ThemeIcon({mode}){
+ if(mode==="light") return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>;
+ if(mode==="dark") return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>;
+ return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>;
+}
 
 const MOTIVATION_QUOTES=[
   "One chapter at a time.",
@@ -34,20 +45,7 @@ function Login({onLogin}){
  const [username,setUsername]=useState(""),[password,setPassword]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const submit=async e=>{e.preventDefault();setBusy(true);setError("");try{const r=await api("/auth/login",json("POST",{username,password}));onLogin(r.user)}catch(err){setError(err.message)}finally{setBusy(false)}};
  return <div className="loginScreen"><div className="loginCard"><div className="brand loginBrand">
-<div className="brand-logo">
-<svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-<defs>
-<linearGradient id="lgLogin" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-<stop offset="0" stopColor="#7652b8"/>
-<stop offset="1" stopColor="#4b2d78"/>
-</linearGradient>
-</defs>
-<circle cx="22" cy="27" r="16" stroke="url(#lgLogin)" strokeWidth="4.5"/>
-<circle cx="22" cy="27" r="7.5" stroke="url(#lgLogin)" strokeWidth="4.5"/>
-<path d="M22 27 L38 11" stroke="url(#lgLogin)" strokeWidth="4" strokeLinecap="round"/>
-<path d="M36 14 L36 5 L45 14 Z" fill="url(#lgLogin)"/>
-</svg>
-</div>
+<div className="brand-logo"><OfficialLogo size={48}/></div>
 <div>
 <div className="brand-name">NEET <span>Planner</span></div>
 <div className="brand-sub">NEET 2027</div>
@@ -59,6 +57,17 @@ function App(){
  const [mobileMore,setMobileMore]=useState(false);
  const [user,setUser]=useState(null),[authChecking,setAuthChecking]=useState(true);
  const [sidebarCollapsed,setSidebarCollapsed]=useState(()=>localStorage.getItem("neet-planner-sidebar-collapsed")==="true");
+ const [theme,setThemeState]=useState(()=>{try{return localStorage.getItem(THEME_KEY)||"system"}catch{return "system"}});
+ const setTheme=(value)=>{setThemeState(value);try{localStorage.setItem(THEME_KEY,value)}catch { /* local storage may be unavailable */ }};
+ useEffect(()=>{
+  const apply=()=>{const m=theme;const dark=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);const e=document.documentElement;e.dataset.theme=dark?"dark":"light";e.dataset.themeMode=m;e.style.colorScheme=dark?"dark":"light";};
+  apply();
+  if(theme!=="system")return;
+  const mq=window.matchMedia("(prefers-color-scheme: dark)");
+  const on=()=>apply();
+  if(mq.addEventListener)mq.addEventListener("change",on);else mq.addListener(on);
+  return()=>{if(mq.removeEventListener)mq.removeEventListener("change",on);else mq.removeListener(on)};
+ },[theme]);
  const toggleSidebar=()=>setSidebarCollapsed(v=>{
    const next=!v;
    localStorage.setItem("neet-planner-sidebar-collapsed",String(next));
@@ -109,7 +118,7 @@ function App(){
   tests:<Tests tests={tests} setModal={setModal}/>,
   progress:<Progress progress={progress}/>,
   tools:<Tools chapters={chapters} setModal={setModal} setPage={setPage}/>,
-  settings:<Settings user={user} setUser={setUser} show={show}/>
+  settings:<Settings user={user} setUser={setUser} show={show} theme={theme} setTheme={setTheme}/>
  };
  return <div className={sidebarCollapsed?"app sidebarCollapsed":"app"}>
    <aside className="sidebar">
@@ -121,20 +130,7 @@ function App(){
       </svg>
     </button>
     <div className="brand">
-      <div className="brand-logo">
-        <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="lgSidebar" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#7652b8"/>
-              <stop offset="1" stopColor="#4b2d78"/>
-            </linearGradient>
-          </defs>
-          <circle cx="22" cy="27" r="16" stroke="url(#lgSidebar)" strokeWidth="4.5"/>
-          <circle cx="22" cy="27" r="7.5" stroke="url(#lgSidebar)" strokeWidth="4.5"/>
-          <path d="M22 27 L38 11" stroke="url(#lgSidebar)" strokeWidth="4" strokeLinecap="round"/>
-          <path d="M36 14 L36 5 L45 14 Z" fill="url(#lgSidebar)"/>
-        </svg>
-      </div>
+      <div className="brand-logo"><OfficialLogo size={44}/></div>
       <div>
         <div className="brand-name">NEET <span>Planner</span></div>
         <div className="brand-sub">NEET 2027</div>
@@ -164,26 +160,7 @@ function App(){
     <header className="topbar">
 
   <div className="mobileBrand">
-    <div className="mobileBrandMark">
-      <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="mobileBrandGradient" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#7652b8"/>
-            <stop offset="1" stopColor="#4b2d78"/>
-          </linearGradient>
-        </defs>
-        <circle cx="22" cy="27" r="16"
-          stroke="url(#mobileBrandGradient)" strokeWidth="4.5"/>
-        <circle cx="22" cy="27" r="7.5"
-          stroke="url(#mobileBrandGradient)" strokeWidth="4.5"/>
-        <path d="M22 27 L38 11"
-          stroke="url(#mobileBrandGradient)"
-          strokeWidth="4"
-          strokeLinecap="round"/>
-        <path d="M36 14 L36 5 L45 14 Z"
-          fill="url(#mobileBrandGradient)"/>
-      </svg>
-    </div>
+<div className="mobileBrandMark"><OfficialLogo size={44}/></div>
     <div className="mobileBrandName">
       <b>NEET <span>Planner</span></b>
     </div>
@@ -194,9 +171,9 @@ function App(){
     onClick={()=>setModal({type:"week"})}
     aria-label="New Week"
   >
-    ＋
+    +
   </button>
-<div><div className="eyebrow">{page==="today"?"YOUR DAY":page==="week"?"YOUR PLAN":"NEET PREPARATION"}</div><h1>{page==="today"?"Today":page==="week"?"My Week":page[0].toUpperCase()+page.slice(1)}</h1><div className="liveClock"><span className="desktopClock">● {clock} · India</span><span className="compactClock">{istShortDate()} · India</span></div></div><div className="topActions"><button className="iconBtn" onClick={refresh}>↻</button><button className="primary" onClick={()=>setModal({type:"week"})}>＋ New Week</button></div></header>
+<div><div className="eyebrow">{page==="today"?"YOUR DAY":page==="week"?"YOUR PLAN":"NEET PREPARATION"}</div><h1>{page==="today"?"Today":page==="week"?"My Week":page[0].toUpperCase()+page.slice(1)}</h1><div className="liveClock"><span className="desktopClock">● {clock} · India</span><span className="compactClock">{istShortDate()} · India</span></div></div><div className="topActions"><button className="iconBtn" onClick={refresh}>↻</button><button className="primary" onClick={()=>setModal({type:"week"})}>+ New Week</button></div></header>
     
 <div className="mobileDailyQuote">
   “{MOTIVATION_QUOTES[
@@ -355,42 +332,20 @@ function Today({dash,date,setDate,complete,deleteTask,moveTask,setModal,loading}
    <div><span className="eyebrow">YOUR LIST</span><h3>Study today</h3></div>
    <div style={{display:"flex",gap:"8px"}}>
     <button className="secondary" onClick={()=>setModal({type:"task",defaultDate:date,quick:true})}>⚡ Quick Study</button>
-    <button className="secondary" onClick={()=>setModal({type:"task",defaultDate:date})}>＋ Add study</button>
+    <button className="secondary" onClick={()=>setModal({type:"task",defaultDate:date})}>+ Add study</button>
    </div>
   </div>
 
-  <div style={{marginBottom:"14px",padding:"14px 16px",borderRadius:"16px",background:"linear-gradient(135deg,rgba(88,49,135,.25),rgba(255,255,255,.025))",border:"1px solid rgba(180,130,255,.14)"}}>
+  <div className="nextCard">
    {(()=>{
     const next=dash?.tasks?.find(t=>!t.completed);
     return next ? (
-     <div style={{display:"flex",alignItems:"center",gap:"14px"}}>
-      <div style={{fontSize:"20px"}}>🎯</div>
-      <div style={{flex:1,minWidth:0}}>
-       <div style={{fontSize:"10px",fontWeight:"800",letterSpacing:"1.3px",opacity:.55}}>NEXT UP</div>
-       <b style={{display:"block",marginTop:"3px"}}>{next.title}</b>
-       <small style={{opacity:.5}}>{next.subject} · {next.chapter||"General study"} · {next.task_type}</small>
-      </div>
-      <button className="secondary" onClick={()=>complete(next)}>✓ Complete</button>
+     <div className="nextCardRow">
+      <div className="nextCardMain"><b>{next.title}</b><small>{next.subject} · {next.chapter||"General study"} · {next.task_type}</small></div>
+      <button className="secondary" onClick={()=>complete(next)}>Complete</button>
      </div>
     ) : (
-     <div style={{display:"flex",flexDirection:"column",alignItems:"center",textAlign:"center",gap:"10px"}}>
-      <div style={{fontSize:"22px"}}>🎯</div>
-      <div>
-       <div style={{fontSize:"10px",fontWeight:"800",letterSpacing:"1.3px",opacity:.55}}>NEXT UP</div>
-       <b style={{display:"block",marginTop:"4px"}}>{[
-        "LET'S GO! 🔥 All tasks completed!",
-        "You crushed it! 💪 Day complete.",
-        "Boom! 💥 Everything is done.",
-        "Mission complete! 🎯 Great work.",
-        "That's a wrap! ✨ You finished everything.",
-        "Clean sweep! 🏆 All tasks completed.",
-        "Day conquered! 🚀 Nice work.",
-        "Perfect finish! 🔥 Everything planned is done."
-       ][date.split("-").reduce((a,n)=>a+Number(n),0)%8]}</b>
-       <small style={{opacity:.5}}>Come back tomorrow and do it again.</small>
-      </div>
-      <button className="secondary" disabled style={{opacity:.9,cursor:"default"}}>✓ Complete</button>
-     </div>
+     <div className="nextCardRow"><div className="nextCardMain"><b>{dash?.total?"Day complete":"Your day is clear"}</b><small>{dash?.total?"All planned work is finished.":"Add a study task for this date."}</small></div><button className="secondary" disabled>Complete</button></div>
     );
    })()}
   </div>
@@ -424,10 +379,10 @@ function Week({week,weeks,setModal,deleteTask,show,refresh}){
    else {await api("/weeks",json("POST",{start_date:start,end_date:end,title:"Study Week"}));refresh();show("Week created")}
  };
  return <section>
-  <div className="weekControls"><div><label>Week starts</label><input type="date" value={start} onChange={e=>setStart(e.target.value)}/></div><div className="arrow">→</div><div><label>Week ends</label><input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></div><button className="secondary" onClick={editRange}>Save dates</button><button className="primary" onClick={()=>setModal({type:"target",start,end})}>＋ Add weekly target</button></div>
-  <div className="weekNote"><span>✦</span> This is <b>your</b> week. Choose any dates you want — no Monday/Sunday lock. Past and future dates stay editable.</div>
+  <div className="weekControls"><div><label>Week starts</label><input type="date" value={start} onChange={e=>setStart(e.target.value)}/></div><div className="arrow">→</div><div><label>Week ends</label><input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></div><button className="secondary" onClick={editRange}>Save dates</button><button className="primary" onClick={()=>setModal({type:"target",start,end})}>+ Add weekly target</button></div>
+  <div className="weekNote"> This is <b>your</b> week. Choose any dates you want — no Monday/Sunday lock. Past and future dates stay editable.</div>
   <div className="weekBoard" style={{gridTemplateColumns:`repeat(${Math.min(days.length,7)},minmax(180px,1fr))`}}>
-   {days.map(d=><div className={`dayCol ${d===todayISO()?"isToday":""}`} key={d}><div className="dayHead"><span>{fmt(d,{weekday:"short"})}</span><b>{fmt(d,{day:"numeric",month:"short"})}</b><button onClick={()=>setModal({type:"task",defaultDate:d})}>＋</button></div>{dayTasks(d).map(t=><div className={`miniTask ${t.completed?"done":""}`} key={t.id}><span className={`dot ${String(t.subject).toLowerCase()}`}></span><div><b>{t.title}</b><small>{t.chapter||"Study"} · {t.task_type}</small></div><button onClick={()=>deleteTask(t)}>×</button></div>)}{!dayTasks(d).length&&<div className="dayEmpty">Nothing planned yet<br/><small>Add a study task for this day</small></div>}<button className="dayAdd" onClick={()=>setModal({type:"task",defaultDate:d})}>＋ Add study</button></div>)}
+   {days.map(d=><div className={`dayCol ${d===todayISO()?"isToday":""}`} key={d}><div className="dayHead"><span>{fmt(d,{weekday:"short"})}</span><b>{fmt(d,{day:"numeric",month:"short"})}</b><button onClick={()=>setModal({type:"task",defaultDate:d})}>+</button></div>{dayTasks(d).map(t=><div className={`miniTask ${t.completed?"done":""}`} key={t.id}><span className={`dot ${String(t.subject).toLowerCase()}`}></span><div><b>{t.title}</b><small>{t.chapter||"Study"} · {t.task_type}</small></div><button onClick={()=>deleteTask(t)}>×</button></div>)}{!dayTasks(d).length&&<div className="dayEmpty">Nothing planned yet<br/><small>Add a study task for this day</small></div>}<button className="dayAdd" onClick={()=>setModal({type:"task",defaultDate:d})}>+ Add study</button></div>)}
   </div>
  </section>
 }
@@ -574,7 +529,7 @@ function Chapters({chapters,resources,setModal,refresh}){
         className="primary"
         onClick={()=>setModal({type:"resource",chapterId:chapter.id})}
        >
-        ＋ Add resource
+        + Add resource
        </button>
       </div>
 
@@ -609,7 +564,7 @@ function Chapters({chapters,resources,setModal,refresh}){
 }
 function ResourceCard({r,refresh,show}){
  const kind=r.resource_kind||r.type||"Other";
- const icon=kind==="Lecture"?"🎥":kind==="Notes"?"📝":kind==="DPP"?"📋":kind==="DPP Solution"?"✅":kind==="PDF"?"📄":kind==="PYQ"?"📚":"🔗";
+ const icon=kind;
  const openUrl=safeLink(r.url || r.path || "");
 
  const remove=async()=>{
@@ -643,10 +598,10 @@ function ResourceCard({r,refresh,show}){
 }
 
 function Revision({revisions,setModal,refresh}){
- return <section><div className="sectionHead"><div><span className="eyebrow">SPACED REVISION</span><h3>Revision queue</h3></div><button className="primary" onClick={()=>setModal({type:"revision"})}>＋ Schedule revision</button></div><div className="revisionList">{revisions.map(r=><div className="revRow" key={r.id}><div className="revIcon">↻</div><div><b>{r.chapter||r.resource_title||"Revision"}</b><small>{r.resource_title||"Chapter review"} · {r.interval_days?`${r.interval_days} day interval`:"Manual"}</small></div><strong className={r.status==="done"?"complete":""}>{r.status==="done"?"Done":r.due_date}</strong><button onClick={async()=>{await api(`/revisions/${r.id}`,json("PATCH",{status:"done"}));refresh()}}>✓</button></div>)}{!revisions.length&&<Empty title="No revisions scheduled" text="Schedule 2-day, 7-day, 21-day or custom revisions from your resources." action={()=>setModal({type:"revision"})}/>}</div></section>
+ return <section><div className="sectionHead"><div><span className="eyebrow">SPACED REVISION</span><h3>Revision queue</h3></div><button className="primary" onClick={()=>setModal({type:"revision"})}>+ Schedule revision</button></div><div className="revisionList">{revisions.map(r=><div className="revRow" key={r.id}><div className="revIcon">↻</div><div><b>{r.chapter||r.resource_title||"Revision"}</b><small>{r.resource_title||"Chapter review"} · {r.interval_days?`${r.interval_days} day interval`:"Manual"}</small></div><strong className={r.status==="done"?"complete":""}>{r.status==="done"?"Done":r.due_date}</strong><button onClick={async()=>{await api(`/revisions/${r.id}`,json("PATCH",{status:"done"}));refresh()}}>✓</button></div>)}{!revisions.length&&<Empty title="No revisions scheduled" text="Schedule 2-day, 7-day, 21-day or custom revisions from your resources." action={()=>setModal({type:"revision"})}/>}</div></section>
 }
 
-function Tests({tests,setModal}){return <section><div className="sectionHead"><div><span className="eyebrow">ASSESSMENT</span><h3>Tests</h3></div><button className="primary" onClick={()=>setModal({type:"test"})}>＋ Add test</button></div><div className="testGrid">{tests.map(t=><div className="testCard" key={t.id}><span>{t.date}</span><h3>{t.name}</h3><div className="score">{t.score}</div><p>{t.correct}/{t.total_questions} correct · {t.attempted} attempted</p>{safeLink(t.pdf_path)&&<a href={safeLink(t.pdf_path)} target="_blank" rel="noreferrer">Open test PDF</a>}<small>Physics {t.physics} · Chemistry {t.chemistry} · Biology {t.biology}</small></div>)}{!tests.length&&<Empty title="No tests recorded" text="Add your mock tests and keep the analysis with the result." action={()=>setModal({type:"test"})}/>}</div></section>}
+function Tests({tests,setModal}){return <section><div className="sectionHead"><div><span className="eyebrow">ASSESSMENT</span><h3>Tests</h3></div><button className="primary" onClick={()=>setModal({type:"test"})}>+ Add test</button></div><div className="testGrid">{tests.map(t=><div className="testCard" key={t.id}><span>{t.date}</span><h3>{t.name}</h3><div className="score">{t.score}</div><p>{t.correct}/{t.total_questions} correct · {t.attempted} attempted</p>{safeLink(t.pdf_path)&&<a href={safeLink(t.pdf_path)} target="_blank" rel="noreferrer">Open test PDF</a>}<small>Physics {t.physics} · Chemistry {t.chemistry} · Biology {t.biology}</small></div>)}{!tests.length&&<Empty title="No tests recorded" text="Add your mock tests and keep the analysis with the result." action={()=>setModal({type:"test"})}/>}</div></section>}
 
 function Progress({progress}){const st=progress?.streak||{};const chapters=progress?.chapter||[];const total=chapters.reduce((a,c)=>a+(c.quantity||0),0),done=chapters.reduce((a,c)=>a+(c.done||0),0);return <section><div className="stats bigStats"><Stat label="Tests" value={progress?.tests?.count||0}/><Stat label="Average score" value={Math.round(progress?.tests?.avg||0)}/><Stat label="Current streak" value={`${st.current||0}d`}/><Stat label="Best streak" value={`${st.best||0}d`}/>{(progress?.subject||[]).map(s=><Stat key={s.subject} label={s.subject} value={`${s.done||0}/${s.quantity||0}`}/>)}</div><div className="analyticsCards"><div><span>LAST 7 DAYS</span><b>{st.last7||0}</b><small>completed units</small></div><div><span>LAST 30 DAYS</span><b>{st.last30||0}</b><small>completed units</small></div><div><span>TRACKED COMPLETION</span><b>{Math.round(done/Math.max(1,total)*100)}%</b><small>across planned work</small></div></div><div className="activityStrip">{(st.days||[]).map(d=><div key={d.date} title={`${d.date}: ${d.done} units`} className={d.active?"active":""}></div>)}</div><div className="progressRows">{chapters.map(c=>{const p=c.quantity?Math.round(c.done/c.quantity*100):0;return <div className="progressRow" key={c.id}><div><span>{c.subject}</span><b>{c.name}</b></div><div className="bar"><i style={{width:p+"%"}}></i></div><strong>{p}%</strong></div>})}</div></section>}
 
@@ -669,13 +624,13 @@ function Tools({setModal,chapters,setPage}){
    <div className="toolCard focus customFocus"><span>{phase.toUpperCase()}</span><strong>{fmt(seconds)}</strong><div className="toolButtons"><button onClick={()=>setRunning(!running)}>{running?"Pause":"Start"}</button><button onClick={()=>applyPhase("Focus")}>Focus</button><button onClick={()=>applyPhase("Short break")}>Short break</button><button onClick={()=>applyPhase("Long break")}>Long break</button></div><small>{sessions} focus session{sessions===1?"":"s"} completed</small><div className="timerSettings"><label>Focus <input type="number" min="1" max="180" value={focusMin} onChange={e=>setFocus(e.target.value)}/> min</label><label>Break <input type="number" min="1" max="60" value={breakMin} onChange={e=>setBreak(e.target.value)}/> min</label><label>Long <input type="number" min="1" max="120" value={longBreakMin} onChange={e=>setLong(e.target.value)}/> min</label></div></div>
    <div className="toolCard"><span>COUNTDOWN</span><strong className="toolValue">{fmt(countdownLeft)}</strong><div className="toolInline"><input type="number" min="1" max="999" value={countdown} onChange={e=>{const v=Math.max(1,Math.min(999,Number(e.target.value)||1));setCountdown(v);if(!countdownRunning)setCountdownLeft(v*60)}}/><span>minutes</span></div><div className="toolButtons"><button onClick={()=>setCountdownRunning(!countdownRunning)}>{countdownRunning?"Pause":"Start"}</button><button onClick={()=>{setCountdownRunning(false);setCountdownLeft(countdown*60)}}>Reset</button></div></div>
    <div className="toolCard"><span>QUICK CALCULATOR</span><p>Simple calculations without leaving your planner.</p><input className="toolInput" value={calc} onChange={e=>setCalc(e.target.value)} onKeyDown={e=>e.key==="Enter"&&evaluate()} placeholder="e.g. 180/6 + 12"/><strong className="calcResult">{calcResult||"—"}</strong><button className="primary" onClick={evaluate}>Calculate</button></div>
-   <div className="toolCard"><span>QUICK NOTE</span><p>Keep a small note without leaving your study flow.</p><button className="primary" onClick={()=>setModal({type:"note"})}>＋ New note</button></div>
-   <div className="toolCard"><span>WHAT NEXT?</span><p>Pick a chapter from your syllabus when you don't know what to study.</p><button className="secondary" onClick={randomChapter}>🎯 Pick a chapter</button></div>
+   <div className="toolCard"><span>QUICK NOTE</span><p>Keep a small note without leaving your study flow.</p><button className="primary" onClick={()=>setModal({type:"note"})}>+ New note</button></div>
+   <div className="toolCard"><span>WHAT NEXT?</span><p>Pick a chapter from your syllabus when you don't know what to study.</p><button className="secondary" onClick={randomChapter}>Pick a chapter</button></div>
    <div className="toolCard"><span>REVISION CHECK</span><p>Jump straight to your revision queue and see what's due.</p><button className="secondary" onClick={()=>setPage("revision")}>↻ Open Revision</button></div>
   </div>
  </section>}
 
-function Settings({user,setUser,show}){
+function Settings({user,setUser,show,theme,setTheme}){
  const [name,setName]=useState(user.display_name||"");
  const [currentPassword,setCurrentPassword]=useState("");
  const [newPassword,setNewPassword]=useState("");
@@ -717,8 +672,9 @@ function Settings({user,setUser,show}){
  const logoutOthers=async()=>{setBusy(true);try{await api("/auth/logout-other",{method:"POST"});const x=await api("/auth/sessions");setSessions(x.sessions||[]);show("All other devices have been signed out")}catch(e){show(e.message)}finally{setBusy(false)}};
  const logout=async()=>{await api("/auth/logout",{method:"POST"});setUser(null)};
  return <section><div className="settingsCard accountCard">
-  <div className="accountHero"><div className="profileAvatar large">{user.avatar_path?<img src={`/api/auth/avatar?v=${encodeURIComponent(user.avatar_path||"")}`} alt="Profile" />:(user.display_name||user.username||"V").slice(0,1).toUpperCase()}</div><div><span className="eyebrow">YOUR ACCOUNT</span><h3>{user.display_name||user.username}</h3><p>@{user.username} · Private planner account</p></div><button className="secondary accountLogout" onClick={logout}>Log out</button></div>
-  <div className="accountSection"><span className="eyebrow">PROFILE</span><h3>Personal details</h3><p>Update the name shown around your planner. Your username stays fixed for this account.</p>
+  <div className="accountHero"><div className="profileAvatar large">{user.avatar_path?<img src={`/api/auth/avatar?v=${encodeURIComponent(user.avatar_path||"")}`} alt="Profile" />:(user.display_name||user.username||"V").slice(0,1).toUpperCase()}</div><div><h3>{user.display_name||user.username}</h3><p>@{user.username} · Private planner account</p></div><button className="secondary accountLogout" onClick={logout}>Log out</button></div>
+  <div className="accountSection appearanceSection"><h3>Appearance</h3><p>Choose a theme. Applied immediately and remembered on this device.</p><div className="themeSelector" role="radiogroup" aria-label="Theme">{[["light","Light"],["dark","Dark"],["system","System"]].map(([id,label])=><button key={id} type="button" role="radio" aria-checked={theme===id} className={theme===id?"selected":""} onClick={()=>setTheme(id)}><ThemeIcon mode={id}/><span>{label}</span></button>)}</div></div>
+   <div className="accountSection"><h3>Personal details</h3><p>Update the name shown around your planner. Your username stays fixed for this account.</p>
   <div className="profilePhotoActions">
    <label className="secondary profilePhotoButton">{avatarBusy?"Uploading…":"Upload photo"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} style={{display:"none"}} onChange={e=>{const f=e.target.files?.[0];if(f)uploadAvatar(f);e.target.value=""}}/></label>
    {user.avatar_path&&<button className="secondary" disabled={avatarBusy} onClick={removeAvatar}>Remove photo</button>}
@@ -1033,6 +989,6 @@ function TestModal({close,refresh}){
 function NoteModal({close,chapters}){const [title,setTitle]=useState(""),[body,setBody]=useState(""),[chapter,setChapter]=useState("");return <ModalShell title="Quick note" close={close}><Field label="Title"><input value={title} onChange={e=>setTitle(e.target.value)}/></Field><Field label="Chapter (optional)"><Select value={chapter} onChange={e=>setChapter(e.target.value)}><option value="">No chapter</option>{chapters.map(c=><option value={c.id} key={c.id}>{c.subject} · {c.name}</option>)}</Select></Field><Field label="Note"><textarea value={body} onChange={e=>setBody(e.target.value)}/></Field><div className="modalActions"><button className="secondary" onClick={close}>Cancel</button><button className="primary" onClick={async()=>{await api("/notes",json("POST",{title,body,chapter_id:chapter||null}));close()}}>Save note</button></div></ModalShell>}
 
 function Stat({label,value}){return <div className="stat"><span>{label}</span><strong>{value}</strong></div>}
-function Empty({title,text,action}){return <div className="empty"><div className="emptyIcon">＋</div><h3>{title}</h3><p>{text}</p>{action&&<button className="secondary" onClick={action}>Get started</button>}</div>}
+function Empty({title,text,action}){return <div className="empty"><div className="emptyIcon">+</div><h3>{title}</h3><p>{text}</p>{action&&<button className="secondary" onClick={action}>Get started</button>}</div>}
 
 createRoot(document.getElementById("root")).render(<App/>);

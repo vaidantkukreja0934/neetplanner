@@ -35,7 +35,7 @@ const fail = (msg) => { errors += 1; console.error(`FAIL: ${msg}`); };
 
 function walk(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') continue;
+    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === '.backups') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, out);
     else if (entry.name.endsWith('.md')) out.push(full);
@@ -126,7 +126,7 @@ for (const file of walk(ROOT)) checkMarkdown(file);
 // --- placeholder/private scan across the whole tree ---------------------------
 function scanTree(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist') continue;
+    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === '.backups') continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) { scanTree(full); continue; }
     if (/\.(jpg|png|jpeg|webp|gif)$/i.test(entry.name)) continue;

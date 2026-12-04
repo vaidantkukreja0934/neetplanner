@@ -6,9 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Local, not-yet-published changes. The published `v1.0.0` release is unchanged.
+Local, not-yet-published changes. The published `v1.0.0` and `v1.0.1` releases are unchanged. Provisional v1.0.2 visual redesign is local only.
 
 ### Added
+- Full Light/Dark/System appearance with `localStorage`, system listener and no-flash initialization.
+- Official NeetPlanner logo applied to app, favicon, PWA icons and branding; canonical SVG and generated derivatives.
+- Professional redesign: clean tokens, restrained pastel accents, no purple/glass, accessible focus/contrast/motion, responsive layouts, actual light/dark screenshots, `PRODUCT.md`, `DESIGN.md`.
 - `install.sh` one-command Linux/macOS installer (experimental `install.ps1`
   for Windows; manual install remains), with official-source-only download,
   SHA-256 verification (fail-closed; embedded `v1.0.0` fallback), archive

@@ -9,7 +9,8 @@ Answers for beginners. If your question is not here, open an issue at
 
 Only during installation and updates, to download the application and its
 dependencies. After that the app runs fully on your own machine; your data stays
-local. No web font is loaded from a CDN; the app uses your system fonts.
+local. The only optional network use is loading the Inter web font from Google
+Fonts — if you are offline the app falls back to system fonts.
 
 ### Does it use AI / Ollama?
 

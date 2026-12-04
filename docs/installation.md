@@ -23,10 +23,9 @@ npm --version    # should be 10.x or newer
 
 ## Option 1 — One-command installer (Linux / macOS)
 
-> **Requires a published installer.** The command below works once `install.sh`
-> is published on `main`. This repository prepares the installer locally;
-> nothing is published or live yet. Until then, use Option 2. Downloading and
-> running a remote script has trust implications; prefer review-first.
+> The command uses the official v1.0.2 release archive and verifies its
+> SHA-256 checksum. Downloading and running a remote script has trust
+> implications; prefer review-first.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
@@ -63,10 +62,9 @@ unless it can obtain a checksum for the exact artifact and the downloaded file
 matches. A malformed or missing manifest **fails closed**; there is no silent
 fallback to an unverified download.
 
-For the already-published `v1.0.0`, which predates the checksum manifest, the
-installer carries an embedded known-good SHA-256 value for
-`neet-planner-1.0.0.tar.gz`. This is used only when the release manifest cannot
-be fetched and only for `v1.0.0`. For any other version, a missing manifest
+For v1.0.2, the installer fetches the official `checksums.txt` release asset
+for `neet-planner-1.0.2.tar.gz`. For historical v1.0.0 only, it carries an
+embedded known-good SHA-256 value. A missing or malformed manifest for v1.0.2
 aborts. The downloaded archive and expected checksum always refer to the same
 version. Downloading and running any remote script still has trust implications:
 review-first installation is provided. The checksum verifies integrity, not that
@@ -97,7 +95,7 @@ created.
 | Option | Meaning |
 | --- | --- |
 | `--dir PATH` | Install to PATH instead of `~/neet-planner-release`. |
-| `--version v1.0.0` | Install a specific release version. |
+| `--version v1.0.2` | Install a specific release version. |
 | `--yes` | Skip confirmation prompts (only when you are sure). |
 | `--help` | Show usage. |
 
@@ -124,7 +122,7 @@ except the folder conventions (shown for both bash and PowerShell).
 
 Download the release archive from
 [the releases page](https://github.com/vaidantkukreja0934/neetplanner/releases)
-(`neet-planner-1.0.0.tar.gz`, or the `.zip` on Windows) and extract it.
+(`neet-planner-1.0.2.tar.gz`, or the `.zip` on Windows) and extract it.
 
 Or, if you want the development version:
 

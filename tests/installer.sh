@@ -116,7 +116,7 @@ if contains "$out" "download failed"; then ok "download failure"; else bad "down
 note "T06: checksum mismatch aborts"
 cp "$FAKE/v1.0.0/release/checksums.txt" "$FAKE/v1.0.0/release/checksums.good"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$(printf '%064d' 0)" > "$FAKE/v1.0.0/release/checksums.txt"
-out="$(run_install "$WORK/t06" --yes)"
+out="$(run_install "$WORK/t06" --yes --version v1.0.0)"
 mv "$FAKE/v1.0.0/release/checksums.good" "$FAKE/v1.0.0/release/checksums.txt"
 if contains "$out" "checksum mismatch"; then ok "checksum mismatch"; else bad "checksum mismatch"; fi
 
@@ -126,7 +126,7 @@ cp "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar
 echo "not a tarball" > "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 BAD_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$BAD_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
-out="$(run_install "$WORK/t07" --yes)"
+out="$(run_install "$WORK/t07" --yes --version v1.0.0)"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
 mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 if contains "$out" "extraction failed"; then ok "extraction failure"; else bad "extraction failure"; fi
@@ -141,7 +141,7 @@ if contains "$out" "installation cancelled" && [ -f "$WORK/t08/marker" ]; then o
 # ---- T09 clean E2E install ------------------------------------------------------------
 note "T09: clean install, first account, start/stop, login, health"
 export NEET_USERNAME=demo NEET_DISPLAY_NAME='Demo Student' NEET_PASSWORD=correct-horse-battery
-out="$(run_install "$WORK/inst09" --yes)"
+out="$(run_install "$WORK/inst09" --yes --version v1.0.0)"
 unset NEET_USERNAME NEET_DISPLAY_NAME NEET_PASSWORD
 if [ ! -f "$WORK/inst09/data/neet-planner.db" ]; then bad "database created"; echo "$out" | tail -20; else ok "database created"; fi
 if [ ! -d "$WORK/inst09/frontend/dist" ]; then bad "frontend built"; echo "$out" | tail -20; else ok "frontend built"; fi
@@ -168,7 +168,7 @@ if curl -fsS --max-time 2 "http://127.0.0.1:$PORT_APP/api/health" >/dev/null 2>&
 # ---- T10 rerun --------------------------------------------------------------
 note "T10: rerunning the installer is safe"
 export NEET_USERNAME=demo2 NEET_PASSWORD=correct-horse-battery
-out="$(run_install "$WORK/inst09" --yes)"
+out="$(run_install "$WORK/inst09" --yes --version v1.0.0)"
 unset NEET_USERNAME NEET_PASSWORD
 if [ ! -f "$WORK/inst09/data/neet-planner.db" ]; then bad "rerun kept database"; else ok "rerun kept database"; fi
 if contains "$out" "skipping first-account"; then ok "rerun skipped account creation"; else bad "rerun account skip"; fi
@@ -183,7 +183,7 @@ if find "$REPO" -maxdepth 2 -name 'neet-planner.db' | grep -q .; then bad "datab
 note "T12: existing database and uploads are preserved on reinstall"
 mkdir -p "$WORK/inst09/uploads"
 echo "user file" > "$WORK/inst09/uploads/keep.txt"
-out="$(run_install "$WORK/inst09" --yes)"
+out="$(run_install "$WORK/inst09" --yes --version v1.0.0)"
 if [ -f "$WORK/inst09/uploads/keep.txt" ]; then ok "uploads preserved"; else bad "uploads preserved"; fi
 if [ -f "$WORK/inst09/data/neet-planner.db" ]; then ok "database preserved"; else bad "database preserved"; fi
 if ! printf '%s' "$out" | grep -qi "first-account"; then ok "no duplicate account"; else bad "no duplicate account"; fi
@@ -215,7 +215,7 @@ PYEOF
 cp "$WORK/evil.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 EVIL_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$EVIL_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
-out="$(run_install "$WORK/t15" --yes)"
+out="$(run_install "$WORK/t15" --yes --version v1.0.0)"
 mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
 if [ ! -e "$WORK/evil" ] && contains "$out" "path components"; then ok "path traversal rejected"; else bad "path traversal rejected"; fi

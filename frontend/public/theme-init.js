@@ -1,1 +1,0 @@
-(function(){try{var k="neet-planner-theme";var m=localStorage.getItem(k)||"system";var dark=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var e=document.documentElement;e.dataset.theme=dark?"dark":"light";e.dataset.themeMode=m;e.style.colorScheme=dark?"dark":"light";}catch { /* local storage may be unavailable */ }})();

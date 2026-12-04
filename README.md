@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (requires published installer)"></a>
-  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-v1.0.0-blue" alt="Version v1.0.0"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (v1.0.2)"></a>
+  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.2"><img src="https://img.shields.io/badge/version-v1.0.2-blue" alt="Version v1.0.2"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/stack-Node.js%20%2B%20React%20%2B%20SQLite-blue" alt="Stack"></a>
 </p>
 
@@ -57,16 +57,17 @@ machine—there is no cloud account, no telemetry, and no third-party server.
 
 | Feature | Description |
 | --- | --- |
-|  **Today dashboard** | See today's tasks, revision queue, reminders and study stats at a glance. |
-|  **Weekly planner** | Plan study targets per day, per chapter, for the whole week. |
-|  **Chapter management** | The official NEET syllabus (89 chapters) with per-chapter progress. |
-|  **Chapter resources** | Store links, PDFs, videos, notes and lectures per chapter. |
-|  **Spaced revision** | Schedule reviews that come back at growing intervals. |
-|  **Mock-test tracking** | Record test scores, per-subject marks and analysis. |
-|  **Progress & streaks** | See completion, consistent-days streaks and 30-day activity. |
-|  **Focus timer & tools** | A built-in focus timer, countdown, calculator and quick notes. |
-|  **Notes** | Plain-text notes (per chapter or free-form). |
-|  **Backup & restore** | Export your planner data to JSON or back up the whole data folder. |
+| 📅 **Today dashboard** | See today's tasks, revision queue, reminders and study stats at a glance. |
+| 📆 **Weekly planner** | Plan study targets per day, per chapter, for the whole week. |
+| 📚 **Chapter management** | The official NEET syllabus (89 chapters) with per-chapter progress. |
+| 🔗 **Chapter resources** | Store links, PDFs, videos, notes and lectures per chapter. |
+| 🔁 **Spaced revision** | Schedule reviews that come back at growing intervals. |
+| 📝 **Mock-test tracking** | Record test scores, per-subject marks and analysis. |
+| 📈 **Progress & streaks** | See completion, consistent-days streaks and 30-day activity. |
+| ⏱ **Focus timer & tools** | A built-in focus timer, countdown, calculator and quick notes. |
+| 🗒 **Notes** | Plain-text notes (per chapter or free-form). |
+| 💾 **Backup & restore** | Export your planner data to JSON or back up the whole data folder. |
+| 🌙 **Permanent Dark-only theme** | Accessible dark palette and official NeetPlanner icon on every page. |
 
 Everything you see is really implemented—no placeholders, no "coming soon".
 
@@ -85,8 +86,8 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 | **Study tools** | **Settings** |
 | ![Study tools](docs/screenshots/study-tools.jpg) | ![Settings](docs/screenshots/settings.jpg) |
 
-> Screenshots show a demo account with no personal information. Fresh light and dark
-> variants are available in `docs/screenshots-v1.0.2/light` and `docs/screenshots-v1.0.2/dark`.
+> Screenshots show a demo account with sample layout; they are sanitized and contain
+> no personal information.
 
 ---
 
@@ -103,11 +104,9 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 
 ### Option 1 — One-command installer (Linux / macOS)
 
-> **Requires a published installer.** This command works once `install.sh` is
-> published on the `main` branch (and uses the published release archive). Until
-> then, use Option 2 (manual). The installer is prepared in this repository but
-> nothing is published or live yet. Downloading and running a remote script has
-> trust implications; the review-first form below is recommended.
+> The installer uses the official v1.0.2 release archive and verifies its
+> SHA-256 checksum. Downloading and running a remote script has trust
+> implications; the review-first form below is recommended.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
@@ -146,9 +145,8 @@ cd ~/neet-planner-release
 Then open [http://localhost:3001](http://localhost:3001) and sign in with the
 account you created during installation.
 
-The first time you open the app you will be asked to create your account. The
-account is created *locally* on your machine—your username and password never
-leave your computer.
+Accounts are created locally with `npm run create-user`; there is no public
+registration page. Your username and password never leave your computer.
 
 ---
 
@@ -158,7 +156,7 @@ leave your computer.
 - **Uploads:** chapter resources and test PDFs go into `uploads/`.
 - Your study data never leaves your machine unless **you** export or back it up.
 - The app has no telemetry, no analytics, and no external service calls at runtime.
-  No web font is loaded from a CDN; the app uses your system fonts.
+  Fonts are system fonts; no external font CDN is required.
 - Passwords are stored using `scrypt` with a per-user salt. Session cookies are
   HttpOnly, SameSite=Lax, and can be marked Secure when serving over HTTPS.
 
@@ -196,11 +194,12 @@ Always make a backup before updating. Details: **[docs/upgrade.md](docs/upgrade.
 | --- | --- |
 | [Installation](docs/installation.md) | One-command and manual install, first account, start/stop, uninstall. |
 | [Configuration](docs/configuration.md) | Environment variables, data locations, HTTPS, running as a service. |
+| [Appearance](docs/appearance.md) | Permanent Dark-only theme, palette and accessibility. |
 | [Backup & restore](docs/backup-restore.md) | JSON export vs full backup, restore, verification. |
 | [Updating](docs/upgrade.md) | Safe in-place updates, rollback, never losing data. |
 | [FAQ](docs/faq.md) | Answers to common beginner questions. |
 | [Chapter manifest](docs/chapter-manifest.md) | The 89-chapter syllabus and its reconciliation with the historical 87. |
-| [Release notes](docs/release-notes.md) | What is in v1.0.0. |
+| [Release notes](docs/release-notes.md) | What is in v1.0.2. |
 | [Release verification](docs/release-verification.md) | How the release was verified. |
 
 ## Troubleshooting
@@ -228,7 +227,7 @@ More: **[docs/faq.md](docs/faq.md)**.
 
 Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before
 opening an issue or pull request. All releases are published only after explicit
-review and approval.
+review and approval. v1.0.2 publication is authorized.
 
 ## Security reporting
 

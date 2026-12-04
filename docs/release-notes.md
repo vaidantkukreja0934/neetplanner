@@ -1,88 +1,114 @@
-# NeetPlanner v1.0.0 release notes
+# NeetPlanner v1.0.2 release notes
 
-**Release date:** 4 December 2026
+**Release date:** 5 December 2026
 
-This is the first public release of NeetPlanner: a self-hosted, single-user NEET study planner. It runs on your own machine with a local SQLite database and local file uploads. It does not use Ollama, an external AI service or a cloud account.
+NeetPlanner v1.0.2 preserves the original NeetPlanner application layout and
+workflows, restores the approved visual baseline, and adds a permanent
+**Dark-only** appearance plus official NeetPlanner branding. No new application
+features, backend APIs, database schema changes, or data-model changes are
+introduced.
 
 ## Highlights
 
-- **Complete NEET chapter set** — 89 active chapters: 31 Physics, 10 Physical Chemistry, 6 Inorganic Chemistry, 10 Organic Chemistry, 17 Botany and 15 Zoology.
-- **Flexible weekly planning** — choose any date range, add tasks, and distribute weekly targets across the days you actually plan to study.
-- **Chapter resources** — attach links, PDFs, images, video, audio and documents to chapters.
-- **Spaced revision** — schedule revisions at 2, 7, 21 or 45 days, or a custom interval, and track pending, done and skipped items.
-- **Mock tests** — record scores, attempts and subject-wise analysis, with optional PDF attachments.
-- **Progress tracking** — subject and chapter completion, average score, current and best streaks, and 7/30-day activity.
-- **Study tools** — focus timer, countdown, calculator, quick notes and revision shortcuts.
-- **Backup and restore** — export and import planner data as JSON, with URL and path sanitisation on import.
+- **Original layout preserved:** Today, My Week, Chapters, Revision, Tests,
+  Progress, Study Tools and Settings keep their original structure,
+  responsive behaviour and interactions.
+- **Permanent Dark-only theme:** static `data-theme="dark"`, readable palette,
+  keyboard focus, reduced-motion support and no Light/System selector. No theme
+  `localStorage`, `matchMedia`, or theme initialization script.
+- **Official NeetPlanner icon:** canonical SVG plus generated favicon, PWA,
+  apple-touch and maskable assets. App login, sidebar and mobile branding use
+  the same official mark.
+- **Contrast improvements:** readable secondary text, hover/selected/focus
+  states, borders and mobile controls without changing layout.
+- **Eight updated screenshots:** `docs/screenshots/` contains sanitized actual
+  dark-app screenshots for all eight pages, with no personal data.
+- **Version 1.0.2:** backend and frontend package versions report `1.0.2`.
+- **Safe in-place upgrade:** no database deletion, account migration or upload
+  replacement. Back up first. See [upgrade.md](upgrade.md).
+- **v1.0.2 installer:** `install.sh` defaults to `v1.0.2`, verifies SHA-256,
+  rejects unsafe archives and preserves existing `data/`/`uploads/`.
 
-## Chapter data
+## Complete chapter data
 
-The historical 87-chapter reference becomes the current 89-chapter set through one documented change:
+The current seed remains **89 active chapters**: 31 Physics, 10 Physical
+Chemistry, 6 Inorganic Chemistry, 10 Organic Chemistry, 17 Botany and 15
+Zoology. The historical 87-chapter reference becomes 89 because one historical
+Organic chapter is represented as three chapters (IUPAC Naming, Isomerism, GOC):
++2. Fourteen other chapters are renamed for spelling/grammar only; 49 legacy
+records are retained inactive. See [chapter-manifest.md](chapter-manifest.md).
 
-- One historical Organic Chemistry chapter, `Organic Chemistry: Some Basic principles and Techniques`, is represented in the current seed as three chapters: IUPAC Naming, Isomerism and GOC. That is one row becoming three, a net gain of two.
-- Fourteen other chapters were renamed for spelling or grammar only.
-- No other chapter was added, removed, merged or replaced.
-- 49 older legacy chapter records are retained as inactive (`active = 0`) instead of being deleted, so existing links are not destroyed.
+## Security and privacy
 
-See [chapter-manifest.md](chapter-manifest.md) for the full chapter-by-chapter comparison.
+Self-hosted single-user SQLite app; no telemetry, no external AI service, no
+Ollama, no external font CDN. Passwords use `scrypt` with per-user salt; session
+tokens stored hashed; cookies `HttpOnly`, `SameSite=Lax`, optional `COOKIE_SECURE`;
+login throttling; CSRF Origin check; CSP and security headers; authenticated
+uploads; safe URL/path sanitization; generic errors; unknown `/api/*` JSON 404.
+No backend or schema changes in v1.0.2. See [SECURITY.md](../SECURITY.md).
 
-## Security
+## Upgrade
 
-- Passwords are hashed with `scrypt` and a per-user random salt.
-- Session tokens are random; only SHA-256 hashes are stored in the database.
-- Session cookies are `HttpOnly` and `SameSite=Lax`. Set `COOKIE_SECURE=true` behind HTTPS; on local HTTP it can remain off.
-- Failed logins are throttled per IP address: ten failures cause a 15-minute lockout.
-- State-changing requests are rejected when the `Origin` header does not match the request host.
-- Uploads are restricted by extension allowlist and served only to authenticated users.
-- Resource and test links are restricted to `http(s)` or same-origin paths.
-- Responses include a restrictive Content-Security-Policy and other security headers.
-- Internal errors return a generic message; details stay in server logs.
-- Backup files exclude accounts, password hashes and session tokens.
+1. Back up `data/`, `uploads/`, service config and app source.
+2. Verify `sqlite3 data/neet-planner.db "PRAGMA integrity_check;"` returns `ok`.
+3. Stop only NeetPlanner.
+4. Install v1.0.2 source; `npm ci` in `backend/` and `frontend/`; `npm run build`
+   in `frontend/`.
+5. Restart with same `DATA_DIR`, `UPLOAD_DIR`, `PORT`, `HOST`, `COOKIE_SECURE`.
+6. Verify `/api/health`, login, 89 active chapters, data and uploads.
 
-## Upgrade notes
-
-- Upgrading from an earlier NeetPlanner database is automatic on startup.
-- Existing chapters are renamed in place where a spelling correction applies, so chapter IDs, progress, tasks and resources stay linked.
-- The organic split is handled by the chapter seed; legacy records are deactivated, not deleted.
-- **Back up the database and uploads directory before upgrading.** See [backup-restore.md](backup-restore.md) and [upgrade.md](upgrade.md).
-- A routine update does not require deleting the database or reinstalling from scratch.
+Never delete database or uploads. Rollback restores previous app plus verified
+backup; restore DB only if required. See [upgrade.md](upgrade.md) and
+[backup-restore.md](backup-restore.md).
 
 ## Verification
 
-The release was checked locally with disposable data:
+Executed locally with disposable data before release; production verification
+is recorded in the release checklist, not claimed here. Results for this release:
 
-- Backend automated tests: 12/12 passed.
-- Frontend automated tests: 4/4 passed.
-- Frontend lint: 0 errors (35 existing warnings).
-- Production frontend build: successful.
-- `npm audit`: 0 vulnerabilities in backend and frontend.
-- Gitleaks: no findings in the working tree or Git history.
-- Semgrep `p/ci` and `p/security-audit`: clean.
-- Fresh-clone installation, first-account creation, chapter initialisation, uploads and backup/restore were exercised separately from the test suite.
+- Backend automated tests: **12/12 passed**.
+- Frontend automated tests: **4/4 passed**.
+- Frontend lint: **0 errors** (35 pre-existing warnings).
+- Production frontend build: **successful** (Vite 6.4.6).
+- Documentation checker: **passed**.
+- `npm audit`: **0 vulnerabilities** in backend and frontend.
+- Gitleaks: **no findings** in working tree or Git history.
+- Semgrep `p/ci` and `p/security-audit`: **clean**.
+- ShellCheck: **clean** for installer/launchers/tests.
+- Installer tests: **passed**.
+- Browser testing: **all 8 pages**, desktop + mobile, dark-only persistence,
+  no broken images, no console errors in successful runs, no horizontal
+  overflow, contrast checks passed. Pixel-level human review was not performed.
+- Database compatibility on disposable copies: integrity checks, no FK
+  violations, account/chapter/task preservation, no production mutation.
+- `git diff --check`: clean.
 
-These checks reduce risk; they do not prove the absence of every bug or security issue.
+These checks reduce risk; they do not prove absence of every bug or security
+issue.
 
 ## Known limitations
 
-- **Single user by design.** There is no registration, roles or multi-tenancy.
-- **No password reset.** The first account is created locally with `npm run create-user`; recovery is a manual database operation.
-- **Backups do not include accounts or uploaded files.** Export planner JSON with the in-app backup, and copy the database and uploads directory separately.
-- **No Docker image.** The tested deployment method is a Node.js process behind a reverse proxy.
-- **No custom-chapter UI.** Seeded chapters are managed by startup migrations; do not rename them manually.
-- **The focus timer is not persisted.** It runs in the browser and resets on reload.
-- **Notes are plain text**, not Markdown.
-- **Login throttling is in memory** and resets when the backend restarts.
-- **No multi-device sync.** The app is intended for one person on a private server.
+- Single-user; no registration, roles or multi-tenancy.
+- No password reset; manual local recovery.
+- Backup JSON excludes accounts/uploads; full backup required.
+- No custom-chapter UI; seeded chapters managed by startup migration.
+- Notes are plain text; focus timer not persisted; no multi-device sync.
+- No Docker image.
+- Permanent Dark-only; no Light/System theme.
+- Login throttling is in-memory and resets on backend restart.
+- macOS and Windows paths are documented but Linux was the verified platform;
+  PowerShell installer is experimental.
 
 ## License
 
-This project is released under the [MIT License](https://opensource.org/license/mit).
+[MIT License](../LICENSE).
 
-## Checksums
+## Release artifacts
 
-Release artifact checksums are published in [`release/checksums.txt`](../release/checksums.txt) and verified by the installer before extraction:
+Official repository: https://github.com/vaidantkukreja0934/neetplanner
+Tag: `v1.0.2`.
 
-- `neet-planner-1.0.0.tar.gz` → `bda2fc42c8f33989856f6461aebeb47d4c284f2b5de36ebc9df5f26ecce769dd`
-- `neet-planner-1.0.0.zip` → `3066b56b3df3eb2db25698cf5ed6450aeb2eb8f18373eca20e9b65b54ae514d1`
-
-Verify them before deploying:
+Artifacts (when published): `neet-planner-1.0.2.tar.gz`,
+`neet-planner-1.0.2.zip`, `checksums.txt`, source code. SHA-256 checksums are
+published in the release `checksums.txt`. Verify with `sha256sum -c` or
+`shasum -a 256 -c`. Do not use checksums from other versions.

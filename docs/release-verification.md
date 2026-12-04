@@ -103,12 +103,13 @@ Expected: no matches outside historical/neutral documentation references (there 
 
 ## 10. Checksums
 
-Release archives are verified against the checksum manifest in the repository
-(`release/checksums.txt`), which is also fetched by the installer (`install.sh` /
-`install.ps1`) before extraction. Verify a downloaded archive manually with:
+Release archives are verified against the published `checksums.txt` release
+asset. `install.sh` fetches it for v1.0.2 before extraction; experimental
+`install.ps1` uses the corresponding manifest path. Verify a downloaded archive
+manually with:
 
 ```bash
-sha256sum -c release/checksums.txt
+sha256sum -c checksums.txt
 ```
 
 For v1.0.0 (published before the manifest existed), the trusted values are:

@@ -7,14 +7,14 @@
 # frontend, and helps create the first account.
 #
 # Usage:
-#   bash install.sh                     # install latest (v1.0.0) to ~/neet-planner-release
+#   bash install.sh                     # install latest (v1.0.2) to ~/neet-planner-release
 #   bash install.sh --dir /opt/neet    # custom directory
-#   bash install.sh --version v1.0.0   # specific release version
+#   bash install.sh --version v1.0.2   # specific release version
 #   bash install.sh --yes               # do not prompt (use with care)
 #
 # Advanced/testing overrides (documented, not needed for normal use):
 #   NEET_DOWNLOAD_BASE  base URL for release assets (default: GitHub releases)
-#   NEET_MANIFEST_BASE  base URL for release/checksums.txt (default: raw GitHub)
+#   NEET_MANIFEST_BASE  base URL for release/checksums.txt (release-asset default)
 #   NEET_INIT_PORT      temporary port used for first-account creation
 #   NEET_USERNAME, NEET_DISPLAY_NAME, NEET_PASSWORD
 #                       pre-supplied credentials for non-interactive installs
@@ -30,7 +30,7 @@ set -u
 
 OWNER="vaidantkukreja0934"
 REPO="neetplanner"
-DEFAULT_VERSION="v1.0.0"
+DEFAULT_VERSION="v1.0.2"
 DEFAULT_DIR="${HOME}/neet-planner-release"
 DOWNLOAD_BASE="${NEET_DOWNLOAD_BASE:-https://github.com/${OWNER}/${REPO}/releases/download}"
 MANIFEST_BASE="${NEET_MANIFEST_BASE:-https://raw.githubusercontent.com/${OWNER}/${REPO}}"
@@ -161,9 +161,13 @@ if ! curl -fsSL -o "$TMP/$ASSET" "$ARCHIVE_URL"; then
   die "download failed: $ARCHIVE_URL (check the version and your network connection)."
 fi
 
-# Resolve the expected checksum: release manifest first, embedded v1.0.0 fallback.
+# Resolve the expected checksum: release checksum asset first, embedded v1.0.0 fallback.
 EXPECTED_SHA256=""
-MANIFEST_URL="${MANIFEST_BASE}/${VERSION}/release/checksums.txt"
+if [ -n "${NEET_MANIFEST_BASE:-}" ]; then
+  MANIFEST_URL="${MANIFEST_BASE}/${VERSION}/release/checksums.txt"
+else
+  MANIFEST_URL="https://github.com/${OWNER}/${REPO}/releases/download/${VERSION}/checksums.txt"
+fi
 if curl -fsSL -o "$TMP/checksums.txt" "$MANIFEST_URL" 2>/dev/null; then
   EXPECTED_SHA256="$(awk -v a="$ASSET" '$2==a {print $1; exit}' "$TMP/checksums.txt")"
   if [ -z "$EXPECTED_SHA256" ]; then
@@ -204,7 +208,7 @@ fi
 if [ -n "$(find "$TMP/unpack" -type l)" ]; then
   die "archive contains symbolic links; refusing to install. Nothing was installed."
 fi
-# The archive has a single top-level directory (e.g. neet-planner-1.0.0/).
+# The archive has a single top-level directory (e.g. neet-planner-1.0.2/).
 # Copy its contents into the install directory, including hidden files.
 SRC="$(find "$TMP/unpack" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 if [ -z "$SRC" ]; then

@@ -178,6 +178,48 @@ note "T11: no production paths touched"
 if [ -d "$REPO/data" ] || [ -d "$REPO/uploads" ]; then bad "repo data/uploads exist"; else ok "no repo data/uploads"; fi
 if find "$REPO" -maxdepth 2 -name 'neet-planner.db' | grep -q .; then bad "database inside repo"; else ok "no database inside repo"; fi
 
+
+# ---- T12 existing data + uploads preservation ------------------------------
+note "T12: existing database and uploads are preserved on reinstall"
+mkdir -p "$WORK/inst09/uploads"
+echo "user file" > "$WORK/inst09/uploads/keep.txt"
+out="$(run_install "$WORK/inst09" --yes)"
+if [ -f "$WORK/inst09/uploads/keep.txt" ]; then ok "uploads preserved"; else bad "uploads preserved"; fi
+if [ -f "$WORK/inst09/data/neet-planner.db" ]; then ok "database preserved"; else bad "database preserved"; fi
+if ! printf '%s' "$out" | grep -qi "first-account"; then ok "no duplicate account"; else bad "no duplicate account"; fi
+
+# ---- T13 duplicate account handling ----------------------------------------
+note "T13: duplicate account creation is refused"
+if printf 'demo\nDemo\ncorrect-horse-battery\ncorrect-horse-battery\n' | \
+  ( cd "$WORK/inst09/backend" && DATA_DIR="$WORK/inst09/data" npm run create-user ) >/dev/null 2>&1; then
+  bad "duplicate account refused"
+else ok "duplicate account refused"; fi
+
+# ---- T14 interrupted/failed install cleans temp -----------------------------
+note "T14: failed installation cleans temporary directory"
+mkdir -p "$WORK/tmp"
+( export NEET_DOWNLOAD_BASE=http://127.0.0.1:1 NEET_MANIFEST_BASE=http://127.0.0.1:1 TMPDIR="$WORK/tmp"
+  bash "$REPO/install.sh" --dir "$WORK/t14" --yes </dev/null >/dev/null 2>&1 ) || true
+if find "$WORK/tmp" -maxdepth 1 -name 'neet-install.*' | grep -q .; then bad "temp cleaned on failure"; else ok "temp cleaned on failure"; fi
+
+# ---- T15 path traversal archive rejected -----------------------------------
+note "T15: archive with path traversal is rejected"
+cp "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good"
+python3 - "$WORK/evil.tar.gz" <<'PYEOF'
+import tarfile,sys,io
+t=tarfile.open(sys.argv[1],'w:gz')
+data=b'evil'
+ti=tarfile.TarInfo('../evil'); ti.size=len(data); ti.type=tarfile.REGTYPE
+t.addfile(ti, io.BytesIO(data)); t.close()
+PYEOF
+cp "$WORK/evil.tar.gz" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
+EVIL_SHA="$(sha256sum "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz" | awk '{print $1}')"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$EVIL_SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+out="$(run_install "$WORK/t15" --yes)"
+mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
+printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/release/checksums.txt"
+if [ ! -e "$WORK/evil" ] && contains "$out" "path components"; then ok "path traversal rejected"; else bad "path traversal rejected"; fi
+
 # ---- summary ------------------------------------------------------------------
 echo
 echo "installer tests: $PASS passed, $FAIL failed"

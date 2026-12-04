@@ -43,6 +43,33 @@ function walk(dir, out = []) {
   return out;
 }
 
+
+function safeDecode(s) { try { return decodeURIComponent(s); } catch { return s; } }
+
+function slug(text) {
+  return String(text)
+    .replace(/[\u2000-\u206f\u2e00-\u2e7f'"!?,;:.@#$%^&*()+=[\]{}<>\\|`~/]/g, '')
+    .trim().toLowerCase().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+const slugCache = new Map();
+function headingSlugs(file) {
+  if (slugCache.has(file)) return slugCache.get(file);
+  const slugs = new Set();
+  let inCode = false;
+  try {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+      if (line.trim().startsWith('```')) { inCode = !inCode; continue; }
+      if (inCode) continue;
+      const hm = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (hm) slugs.add(slug(hm[2].replace(/[*_`]/g, '').trim()));
+    }
+  } catch { /* ignore */ }
+  slugCache.set(file, slugs);
+  return slugs;
+}
+function hasAnchor(file, anchor) { return headingSlugs(file).has(slug(safeDecode(anchor))); }
+
 function checkMarkdown(file) {
   const text = fs.readFileSync(file, 'utf8');
   const base = path.dirname(file);
@@ -54,17 +81,32 @@ function checkMarkdown(file) {
     if (PRIVATE.test(line) || PLACEHOLDER.test(line) || hasForbiddenOllama(line)) {
       fail(`${path.relative(ROOT, file)}:${lineno} contains a private/placeholder string`);
     }
-    // [text](target) — inline links and images, excluding autolinks and anchors
+    // [text](target) — inline links and images; verify paths AND #anchors.
     const re = /!?\[[^\]]*\]\(([^)]+)\)/g;
     let m;
     while ((m = re.exec(line)) !== null) {
       const target = m[1].trim();
-      if (/^(https?:|mailto:|#)/.test(target)) continue;
-      const clean = target.split(/[?#]/)[0];
-      if (!clean) continue;
+      if (/^(https?:|mailto:)/.test(target)) continue;
+      // same-file anchor: [x](#section)
+      if (target.startsWith('#')) {
+        const anchor = safeDecode(target.slice(1));
+        if (anchor && !hasAnchor(file, anchor)) {
+          fail(`${path.relative(ROOT, file)}:${lineno} broken anchor -> ${target}`);
+        }
+        continue;
+      }
+      const hash = target.indexOf('#');
+      const rawPath = hash >= 0 ? target.slice(0, hash) : target;
+      const anchor = hash >= 0 ? safeDecode(target.slice(hash + 1)) : '';
+      const clean = rawPath.split('?')[0];
+      if (!clean) { if (anchor && !hasAnchor(file, anchor)) fail(`${path.relative(ROOT, file)}:${lineno} broken anchor -> ${target}`); continue; }
       const resolved = path.resolve(base, clean);
       if (!fs.existsSync(resolved)) {
         fail(`${path.relative(ROOT, file)}:${lineno} broken link -> ${target}`);
+        continue;
+      }
+      if (anchor && resolved.endsWith('.md') && !hasAnchor(resolved, anchor)) {
+        fail(`${path.relative(ROOT, file)}:${lineno} broken anchor -> ${target}`);
       }
     }
   });

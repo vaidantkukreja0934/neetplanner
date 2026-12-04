@@ -4,6 +4,30 @@ All notable changes to NeetPlanner are recorded here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Local, not-yet-published changes. The published `v1.0.0` release is unchanged.
+
+### Added
+- `install.sh` one-command Linux/macOS installer (experimental `install.ps1`
+  for Windows; manual install remains), with official-source-only download,
+  SHA-256 verification (fail-closed; embedded `v1.0.0` fallback), archive
+  path-traversal rejection, symlink rejection, safe existing-directory handling,
+  temporary cleanup on success/failure/interruption, `npm ci`, frontend build,
+  temporary first-account setup, and no `sudo`/`rm -rf` of user data. Secure
+  non-echoed password entry; no password in argv. Failed first-account creation
+  removes only a database created by this run.
+- `start.sh` / `stop.sh` launchers with PID handling, duplicate-start
+  protection, health checks, PID-reuse protection, and stop-only-own-process.
+- `release/checksums.txt`, professional README redesign, expanded docs
+  (installation, configuration, backup/restore, upgrade, FAQ, release notes,
+  release verification, chapter manifest, contributing, security, changelog),
+  reusable branding assets, `tests/check-docs.js`, `tests/installer.sh`,
+  CI checks for docs/shell/installer.
+
+### Notes
+- Nothing published; no push/tag/release. Production untouched.
+
 ## [1.0.0] - 2026-12-04
 
 First public release.

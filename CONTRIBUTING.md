@@ -33,6 +33,19 @@ The backend on `PORT=3001` (default) serves `frontend/dist`. For hot reload, run
 ```bash
 cd frontend && npm test && npm run lint && npm run build
 cd ../backend && npm test
+cd ..
+
+# Documentation: links, images, screenshots, anchors, no placeholders/private data
+node tests/check-docs.js
+
+# Shell scripts
+shellcheck -S warning install.sh start.sh stop.sh tests/installer.sh
+
+# Installer behavior (isolated temp dirs; no production data)
+bash tests/installer.sh
+
+# Style
+git diff --check
 ```
 
 Both test suites use temporary directories and a random local port. They do not touch a production database or uploads directory. To check dependency and secret hygiene:

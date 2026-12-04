@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (requires published installer)"></a>
   <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.0"><img src="https://img.shields.io/badge/version-v1.0.0-blue" alt="Version v1.0.0"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/stack-Node.js%20%2B%20React%20%2B%20SQLite-blue" alt="Stack"></a>
 </p>
@@ -102,6 +102,12 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 ## Installation
 
 ### Option 1 — One-command installer (Linux / macOS)
+
+> **Requires a published installer.** This command works once `install.sh` is
+> published on the `main` branch (and uses the published release archive). Until
+> then, use Option 2 (manual). The installer is prepared in this repository but
+> nothing is published or live yet. Downloading and running a remote script has
+> trust implications; the review-first form below is recommended.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash

@@ -23,6 +23,11 @@ npm --version    # should be 10.x or newer
 
 ## Option 1 — One-command installer (Linux / macOS)
 
+> **Requires a published installer.** The command below works once `install.sh`
+> is published on `main`. This repository prepares the installer locally;
+> nothing is published or live yet. Until then, use Option 2. Downloading and
+> running a remote script has trust implications; prefer review-first.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
 ```
@@ -49,6 +54,43 @@ bash install.sh
 6. Starts the application briefly, initializes the empty database, and helps you
    create your **first account**.
 7. Prints how to start and stop the app and where your data lives.
+
+### Checksum trust model
+
+The installer downloads the release archive and a `checksums.txt` manifest from
+the **official NeetPlanner GitHub repository** over HTTPS. It refuses to install
+unless it can obtain a checksum for the exact artifact and the downloaded file
+matches. A malformed or missing manifest **fails closed**; there is no silent
+fallback to an unverified download.
+
+For the already-published `v1.0.0`, which predates the checksum manifest, the
+installer carries an embedded known-good SHA-256 value for
+`neet-planner-1.0.0.tar.gz`. This is used only when the release manifest cannot
+be fetched and only for `v1.0.0`. For any other version, a missing manifest
+aborts. The downloaded archive and expected checksum always refer to the same
+version. Downloading and running any remote script still has trust implications:
+review-first installation is provided. The checksum verifies integrity, not that
+the publisher is trustworthy — trust rests on the official GitHub repository.
+
+The installer rejects archives with absolute paths, `..` components, or symbolic
+links, extracts into an empty temporary directory, and only then copies verified
+files in. It never extracts directly into your installation directory.
+
+### Interrupted installation and temporary files
+
+On success, failure, or interruption (Ctrl-C / SIGTERM / SIGHUP), the installer
+removes its temporary working directory and stops the short-lived setup server.
+A failed first-account creation removes only a database file that did not exist
+before; it never deletes a pre-existing database, `data/`, `uploads/`, or any
+user file. Rerunning is safe.
+
+### Existing installation and duplicate account
+
+If the installation directory is non-empty, the installer asks for confirmation
+(or `--yes`). It never removes existing files; application files may be updated,
+but `data/`, `uploads/`, and any existing database are preserved. If an account
+already exists, first-account creation is skipped; duplicate accounts are not
+created.
 
 ### Options
 
@@ -248,5 +290,10 @@ database.
 | `npm run create-user` says an account exists | Only one account is allowed per installation. |
 | Docker-related errors | Docker is not used by NeetPlanner; ignore any Docker advice. |
 | Installer says checksum mismatch | The download was tampered with or interrupted — re-run the installer. |
+| Permission denied writing files | Choose a directory you can write to (`--dir`); don't use `sudo`. |
+| Installer interrupted / cancelled | Re-run; it cleans up temp files and never deletes your `data/` or `uploads/`. |
+| Installer says installation cancelled | A non-empty directory needs confirmation; re-run with `--yes` or pick an empty directory. |
+| Database initialization failed | Check disk space and write permissions on `data/`; the DB is created automatically. |
+| Browser cannot connect | Confirm the app started, use the right URL/port (`http://localhost:3001`), and check the start output. |
 
 More answers: [faq.md](faq.md).

@@ -150,10 +150,10 @@ mkdir -p "$INSTALL_DIR" || die "cannot create install directory: $INSTALL_DIR"
 # ---- download + checksum --------------------------------------------------
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/neet-install.XXXXXX")" || die "cannot create temporary directory."
 cleanup() {
-  rm -rf "$TMP"
+  [ -n "${TMP:-}" ] && rm -rf -- "$TMP" 2>/dev/null || true
   [ -n "${INIT_PID:-}" ] && kill "$INIT_PID" 2>/dev/null || true
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT INT TERM HUP
 
 log "Downloading $REPO $VERSION ($ASSET) …"
 ARCHIVE_URL="${DOWNLOAD_BASE}/${VERSION}/${ASSET}"
@@ -184,8 +184,25 @@ log "Checksum verified ($ACTUAL_SHA256)."
 # ---- extract ---------------------------------------------------------------
 log "Extracting to $INSTALL_DIR …"
 mkdir -p "$TMP/unpack" || die "cannot create staging directory."
-if ! tar -xzf "$TMP/$ASSET" -C "$TMP/unpack"; then
+
+# Defense-in-depth path-traversal check (the archive is already checksum-verified):
+# reject absolute paths and any '..' component in member names.
+LISTING="$(tar -tzf "$TMP/$ASSET" 2>/dev/null)" || die "extraction failed; could not read archive contents; the archive may be corrupt. Nothing was installed."
+if [ -n "$(printf '%s\n' "$LISTING" | grep -E '^(/|[A-Za-z]:[\\/])' || true)" ]; then
+  die "archive contains absolute paths; refusing to extract. Nothing was installed."
+fi
+if [ -n "$(printf '%s\n' "$LISTING" | grep -E '(^|/)\.\.(/|$)' || true)" ]; then
+  die "archive contains '..' path components; refusing to extract. Nothing was installed."
+fi
+
+# Extract into an empty temp staging dir; never extract directly into the install dir.
+# --no-same-owner avoids ownership issues; we strip nothing else and copy verified files only.
+if ! tar -xzf "$TMP/$ASSET" -C "$TMP/unpack" --no-same-owner; then
   die "extraction failed; the archive may be corrupt. Nothing was installed."
+fi
+# Reject symlink members (defense-in-depth; official archives contain none).
+if [ -n "$(find "$TMP/unpack" -type l)" ]; then
+  die "archive contains symbolic links; refusing to install. Nothing was installed."
 fi
 # The archive has a single top-level directory (e.g. neet-planner-1.0.0/).
 # Copy its contents into the install directory, including hidden files.
@@ -193,6 +210,8 @@ SRC="$(find "$TMP/unpack" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
 if [ -z "$SRC" ]; then
   SRC="$TMP/unpack"
 fi
+# Verify SRC stays inside staging.
+case "$SRC" in "$TMP/unpack"|"$TMP/unpack/"*) ;; *) die "unsafe extraction path; nothing was installed.";; esac
 cp -a "$SRC/." "$INSTALL_DIR/" || die "could not copy application files into $INSTALL_DIR."
 
 APP_DIR="$INSTALL_DIR"
@@ -207,9 +226,27 @@ log "Building the frontend …"
 
 # ---- first account -----------------------------------------------------------
 DB_FILE="$APP_DIR/data/neet-planner.db"
-if [ -f "$DB_FILE" ]; then
-  log "A database already exists at $DB_FILE — skipping first-account creation."
+
+# 0 if no auth_users row exists (or table/db missing); 1 if at least one account exists.
+db_has_user() {
+  [ -f "$DB_FILE" ] || return 1
+  ( cd "$APP_DIR/backend" && DB_FILE="$DB_FILE" node -e '
+const D=require("better-sqlite3");
+let u=0, db;
+try { db=new D(process.env.DB_FILE,{readonly:true}); u=db.prepare("SELECT 1 FROM auth_users LIMIT 1").get()?1:0; } catch(e){ u=0; }
+try { if (db) db.close(); } catch(e){}
+process.exit(u?0:1);
+' ) 2>/dev/null
+}
+
+stop_init() { [ -n "${INIT_PID:-}" ] && kill "$INIT_PID" 2>/dev/null || true; sleep 0.2; }
+
+if db_has_user; then
+  log "An account already exists at $DB_FILE — skipping first-account creation."
 else
+  CREATED_DB=0
+  mkdir -p "$APP_DIR/data" "$APP_DIR/uploads" || die "cannot create data directories."
+  [ -f "$DB_FILE" ] || CREATED_DB=1
   log "Initializing the database and creating the first account …"
   ( cd "$APP_DIR/backend" && \
     DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" PORT="$INIT_PORT" HOST=127.0.0.1 \
@@ -221,25 +258,40 @@ else
     sleep 0.5
   done
   if [ "$OK" -ne 1 ]; then
-    [ -n "$INIT_PID" ] && kill "$INIT_PID" 2>/dev/null || true
+    stop_init
     die "the application did not become ready during setup (see log tail below).\n$(tail -n 5 "$TMP/init-server.log" 2>/dev/null)"
   fi
+
   if [ -t 0 ]; then
-    # Interactive: run the account prompt against the real terminal.
-    ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
+    # Interactive: read securely in the installer (password hidden, never echoed),
+    # then feed the existing create-user command via stdin (no password in argv).
+    u=""; d=""; p=""; p2=""
+    read -r -p "Username (letters, numbers, . _ -): " u || true
+    read -r -p "Display name (optional, press Enter to skip): " d || true
+    read -rs -p "Password (6-256 chars, hidden): " p || true; printf '\n'
+    read -rs -p "Confirm password: " p2 || true; printf '\n'
+    if [ "$p" != "$p2" ]; then stop_init; die "passwords do not match."; fi
+    if [ "${#p}" -lt 6 ]; then stop_init; die "password must be at least 6 characters."; fi
+    printf '%s\n' "$u" "$d" "$p" "$p" | \
+      ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
     CREATE_OK=$?
   else
     if [ -z "${NEET_USERNAME:-}" ] || [ -z "${NEET_PASSWORD:-}" ]; then
-      [ -n "$INIT_PID" ] && kill "$INIT_PID" 2>/dev/null || true
+      stop_init
       die "non-interactive installation requires NEET_USERNAME and NEET_PASSWORD (and optionally NEET_DISPLAY_NAME)."
     fi
+    # Password passed via stdin only; never in argv. Not echoed.
     printf '%s\n' "$NEET_USERNAME" "${NEET_DISPLAY_NAME:-}" "$NEET_PASSWORD" "$NEET_PASSWORD" | \
       ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
     CREATE_OK=$?
   fi
-  [ -n "$INIT_PID" ] && kill "$INIT_PID" 2>/dev/null || true
+  stop_init
   if [ "$CREATE_OK" -ne 0 ]; then
-    die "first-account creation failed. The application is installed; rerun 'cd $APP_DIR/backend && npm run create-user' after starting it."
+    # Remove only a database we just created; never delete pre-existing user data.
+    if [ "${CREATED_DB:-0}" -eq 1 ]; then
+      rm -f -- "$DB_FILE" "$DB_FILE-wal" "$DB_FILE-shm" "$DB_FILE-journal" 2>/dev/null || true
+    fi
+    die "first-account creation failed. Nothing was changed in your data. Rerun to try again, or run 'cd $APP_DIR/backend && npm run create-user'."
   fi
 fi
 

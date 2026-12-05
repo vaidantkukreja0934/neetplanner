@@ -19,6 +19,9 @@ INST="$WORK/fakehome"
 mkdir -p "$FAKE/v1.0.0/release" "$INST"
 PORT_HTTP=39871
 PORT_APP=3999
+# Dedicated init-server port for the test installs; keeps tests independent of
+# any other process that may be listening on the default 39333.
+export NEET_INIT_PORT=4399
 
 PASS=0; FAIL=0
 note() { printf '\n== %s ==\n' "$*"; }

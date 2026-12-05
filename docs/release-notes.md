@@ -1,5 +1,35 @@
 # NeetPlanner release notes
 
+## NeetPlanner v1.0.4 (release candidate — not published)
+
+This local maintenance candidate corrects branding and first-install reliability
+without changing the application layout, Dark-only theme, backend API, database
+schema, or user data.
+
+- Restores the exact official target-and-arrow NeetPlanner SVG (pure white on a
+  pure-black rounded square) across the README, app, favicon, browser tab, PWA
+  manifest/icons, Apple touch icon and branding assets. The cube artwork is no
+  longer used.
+- Fixes the Linux installer treating `curl … | bash` as non-interactive by
+  detecting the controlling terminal through `/dev/tty` and routing all prompts
+  there instead of consuming installer stdin.
+- Collects username, optional display name, hidden password and password
+  confirmation in a terminal; validates them with the same rules as
+  `backend/scripts/create-user.js` before creating a database.
+- Keeps non-interactive installs working through `NEET_USERNAME`,
+  `NEET_PASSWORD` and optional `NEET_DISPLAY_NAME`, failing early with a clear
+  message when credentials are missing.
+- Keeps passwords out of process arguments, logs and installer-created files;
+  existing accounts, databases and uploads are never reset or overwritten.
+- Brings the experimental PowerShell installer in line with the Linux credential
+  flow and removes outdated `-Password` documentation.
+- Removes external Google Fonts requests so the documented offline/privacy
+  behaviour is accurate; system font fallbacks remain.
+- Updates version references, changelog and installation documentation for the
+  v1.0.4 candidate. The published v1.0.3 release and its assets are unchanged.
+
+Publishing, tagging and deployment are not part of this candidate.
+
 ## NeetPlanner v1.0.3 release notes
 
 **Release date:** 5 December 2026

@@ -6,7 +6,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-No changes yet. Published v1.0.0, v1.0.1 and v1.0.2 artifacts are unchanged.
+No changes yet. Published v1.0.0, v1.0.1, v1.0.2 and v1.0.3 artifacts are unchanged.
+
+## [1.0.4] - Release candidate (not published)
+
+### Fixed
+
+- Restored the exact official black-and-white target-and-arrow NeetPlanner SVG
+  across the app, README, favicon, browser metadata, PWA icons and branding
+  assets; removed the incorrect cube artwork.
+- Fixed Linux installer first-account failure under `curl … | bash`: the
+  installer now detects a controlling terminal with `/dev/tty`, prompts there,
+  and leaves script stdin untouched.
+- Added hidden password entry, confirmation, and credential validation matching
+  `backend/scripts/create-user.js` before any database is created.
+- Kept automated installation through `NEET_USERNAME`, `NEET_PASSWORD` and
+  optional `NEET_DISPLAY_NAME`; missing credentials fail early and safely.
+- Aligned the experimental PowerShell installer with the Linux credential flow
+  and removed obsolete `-Password` documentation.
+- Removed external Google Fonts requests so offline/privacy documentation is
+  accurate.
+
+### Changed
+
+- Updated version references and installer defaults to `v1.0.4` for the local
+  release candidate; no new tag or release was created.
+- No layout redesign, Dark-only theme change, backend API change, database
+  schema change, or user-data migration.
 
 ## [1.0.3] - 2026-12-05
 

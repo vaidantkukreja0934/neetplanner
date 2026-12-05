@@ -11,6 +11,7 @@
 #   powershell -ExecutionPolicy Bypass -File install.ps1
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -InstallDir D:\neet
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -Version v1.0.3 -Yes
+#   $env:NEET_USERNAME="student"; $env:NEET_PASSWORD="..."; .\install.ps1
 #
 # Safety guarantees match install.sh: nothing is ever deleted, an existing
 # installation is never overwritten without confirmation, and the first
@@ -19,7 +20,7 @@
 
 param(
   [string]$InstallDir = "",
-  [string]$Version = "v1.0.3",
+  [string]$Version = "v1.0.4",
   [switch]$Yes,
   [string]$UserName = "",
   [string]$DisplayName = ""
@@ -131,9 +132,50 @@ try {
 
   # ---- first account ----------------------------------------------------------------
   $dbFile = Join-Path $InstallDir "data\neet-planner.db"
-  if (Test-Path $dbFile) {
-    Write-Step "A database already exists at $dbFile — skipping first-account creation."
+  function Test-DbHasUser([string]$File) {
+    if (-not (Test-Path $File)) { return $false }
+    Push-Location (Join-Path $InstallDir "backend")
+    $env:DB_FILE = $File
+    try {
+      & node -e 'const D=require("better-sqlite3");let db,u=0;try{db=new D(process.env.DB_FILE,{readonly:true});u=db.prepare("SELECT 1 FROM auth_users LIMIT 1").get()?1:0}catch(e){}try{if(db)db.close()}catch(e){}process.exit(u?0:1)' 2>$null
+      return ($LASTEXITCODE -eq 0)
+    } catch {
+      return $false
+    } finally {
+      Remove-Item Env:DB_FILE -ErrorAction SilentlyContinue
+      Pop-Location
+    }
+  }
+
+  # Environment variables support automated installs; no -Password parameter exists.
+  if (-not $UserName) { $UserName = $env:NEET_USERNAME }
+  if (-not $DisplayName) { $DisplayName = $env:NEET_DISPLAY_NAME }
+  $envPassword = $env:NEET_PASSWORD
+
+  if (Test-DbHasUser $dbFile) {
+    Write-Step "An account already exists at $dbFile — skipping first-account creation."
   } else {
+    if (-not $UserName) { $UserName = Read-Host "Choose a username (letters, digits, . _ -)" }
+    if (-not $DisplayName) { $DisplayName = Read-Host "Display name (optional)" }
+    if ($envPassword) {
+      $Password = $envPassword
+      $confirmPlain = $Password
+      Write-Step "Using first-account password supplied through the environment."
+    } else {
+      $secure = Read-Host "Choose a password (min 6 chars)" -AsSecureString
+      $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+      $confirm = Read-Host "Confirm password" -AsSecureString
+      $confirmPlain = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($confirm))
+    }
+    if ($Password -ne $confirmPlain) { Exit-WithError "passwords do not match." }
+
+    # Validate with the same rules as backend/scripts/create-user.js, before DB init.
+    if ($UserName -notmatch '^[A-Za-z0-9._-]{1,64}$') { Exit-WithError "invalid username: use only letters, numbers, '.', '_' and '-' (max 64 characters)." }
+    if ($DisplayName.Length -gt 80) { Exit-WithError "display name is too long (maximum 80 characters)." }
+    if ($Password.Length -lt 6 -or $Password.Length -gt 256) { Exit-WithError "password must be 6-256 characters." }
+    if ($UserName -match "`n" -or $DisplayName -match "`n" -or $Password -match "`n") { Exit-WithError "credentials cannot contain newlines." }
+    $confirmPlain = $null
+
     Write-Step "Initializing the database and creating the first account ..."
     $initPort = 39333
     $logFile = Join-Path $tmp "init-server.log"
@@ -152,17 +194,6 @@ try {
       Exit-WithError "the application did not become ready during setup (see $logFile)."
     }
 
-    if (-not $UserName) { $UserName = Read-Host "Choose a username (letters, digits, . _ -)" }
-    if (-not $DisplayName) { $DisplayName = Read-Host "Display name (optional)" }
-    $secure = Read-Host "Choose a password (min 6 chars)" -AsSecureString
-    $Password = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-    $confirm = Read-Host "Confirm password" -AsSecureString
-    $confirmPlain = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($confirm))
-    if ($Password -ne $confirmPlain) {
-      if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
-      Exit-WithError "passwords do not match."
-    }
-
     $lines = @($UserName, $DisplayName, $Password, $Password) -join "`n"
     $lines | npm run create-user --prefix (Join-Path $InstallDir "backend")
     if ($LASTEXITCODE -ne 0) {
@@ -172,6 +203,8 @@ try {
 
     if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
     Remove-Item Env:DATA_DIR, Env:UPLOAD_DIR, Env:PORT, Env:HOST -ErrorAction SilentlyContinue
+    $Password = $null
+    $envPassword = $null
   }
 
   # ---- done ------------------------------------------------------------------------

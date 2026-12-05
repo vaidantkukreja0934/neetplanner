@@ -3,8 +3,8 @@
   "short_name": "NEET Planner",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121212",
-  "theme_color": "#121212",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "description": "Private personal NEET study planner",
   "icons": [
     {

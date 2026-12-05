@@ -1,8 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" fill="none">
-  <rect x="4" y="4" width="92" height="92" rx="22" fill="#111111" stroke="#2A2A2A" stroke-width="2" />
-  <path d="M 78 50 A 28 28 0 1 1 50 22" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" />
-  <path d="M 66 50 A 16 16 0 1 1 50 34" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" />
-  <circle cx="50" cy="50" r="5" fill="#FFFFFF" />
-  <line x1="50" y1="50" x2="78" y2="22" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" />
-  <path d="M 66 34 L 66 20 L 74 26 L 80 34 Z" fill="#FFFFFF" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64" fill="none">
+  <rect width="100" height="100" rx="20" fill="#000000"/>
+  <!-- Outer Ring -->
+  <path d="M 85 50 A 35 35 0 1 1 50 15" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" />
+  <!-- Middle Ring -->
+  <path d="M 71 50 A 21 21 0 1 1 50 29" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" />
+  <!-- Center Bullseye Dot -->
+  <circle cx="50" cy="50" r="6" fill="#FFFFFF" />
+  <!-- Arrow Shaft -->
+  <line x1="50" y1="50" x2="86" y2="14" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" />
+  <!-- Arrow Fletching (Feathers) -->
+  <path d="M 72 28 L 72 13 L 81 19 L 87 28 L 72 28 Z" fill="#FFFFFF" />
+  <path d="M 72 28 L 87 28 L 81 19 L 72 13" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
 </svg>

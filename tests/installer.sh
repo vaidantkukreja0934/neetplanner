@@ -61,6 +61,28 @@ run_install() { # args... ; returns exit code, prints output path
   echo "$out"
 }
 contains() { grep -q "$2" "$1"; }
+pty_run() { # OUTPUT COMMAND PROMPT|VALUE|HIDDEN...
+  local out="$1"; shift
+  python3 "$REPO/tests/pty_install.py" "$out" "$@"
+}
+# Answers for prompt-driven installer tests: the installer reads prompts from
+# NEET_PROMPT_DEVICE (a FIFO we create here). A background writer feeds one
+# answer at a time so each prompt gets exactly its own line.
+drive_prompts() { # FIFO answer...
+  local fifo="$1"; shift
+  (
+    for ans in "$@"; do
+      printf '%s\n' "$ans"
+      sleep 0.2
+    done
+  ) >"$fifo" &
+  PROMPT_FEEDER=$!
+}
+new_fifo() { # name -> path
+  local path="$WORK/$1"
+  mkfifo "$path"
+  echo "$path"
+}
 
 # ---- T01 help ----------------------------------------------------------------
 note "T01: --help exits 0"
@@ -135,8 +157,12 @@ if contains "$out" "extraction failed"; then ok "extraction failure"; else bad "
 note "T08: existing non-empty dir requires confirmation"
 mkdir -p "$WORK/t08"
 echo keepme > "$WORK/t08/marker"
-out="$(run_install "$WORK/t08" </dev/null)"
-if contains "$out" "installation cancelled" && [ -f "$WORK/t08/marker" ]; then ok "existing-dir protection"; else bad "existing-dir protection"; fi
+PROMPT_FIFO="$(new_fifo t08.fifo)"
+drive_prompts "$PROMPT_FIFO" n
+out="$WORK/t08.out"
+NEET_PROMPT_DEVICE="$PROMPT_FIFO" bash "$REPO/install.sh" --dir "$WORK/t08" >"$out" 2>&1 || true
+wait "$PROMPT_FEEDER" 2>/dev/null || true
+if contains "$out" "installation cancelled" && [ -f "$WORK/t08/marker" ]; then ok "existing-dir protection"; else bad "existing-dir protection"; tail -20 "$out"; fi
 
 # ---- T09 clean E2E install ------------------------------------------------------------
 note "T09: clean install, first account, start/stop, login, health"
@@ -219,6 +245,74 @@ out="$(run_install "$WORK/t15" --yes --version v1.0.0)"
 mv "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz.good" "$FAKE/v1.0.0/neet-planner-1.0.0.tar.gz"
 printf '%s  neet-planner-1.0.0.tar.gz\n' "$SHA" > "$FAKE/v1.0.0/checksums.txt"
 if [ ! -e "$WORK/evil" ] && contains "$out" "path components"; then ok "path traversal rejected"; else bad "path traversal rejected"; fi
+
+# ---- T16 interactive install piped into bash --------------------------------------
+note "T16: piped installer prompts on /dev/tty and hides the password"
+if command -v script >/dev/null 2>&1; then
+  TTY_PASS='tty-pass-123'
+  out="$WORK/t16.out"
+  PROMPT_FIFO="$(new_fifo t16.fifo)"
+  drive_prompts "$PROMPT_FIFO" ttyuser "TTY Student" "$TTY_PASS" "$TTY_PASS"
+  cat "$REPO/install.sh" | NEET_PROMPT_DEVICE="$PROMPT_FIFO" \
+    bash -s -- --dir "$WORK/tty1" --version v1.0.0 >"$out" 2>&1 || true
+  wait "$PROMPT_FEEDER" 2>/dev/null || true
+  accounts="$( ( cd "$WORK/tty1/backend" 2>/dev/null && DATA_DIR="$WORK/tty1/data" node -e 'const D=require("better-sqlite3");let n=0,db;try{db=new D(process.env.DATA_DIR+"/neet-planner.db",{readonly:true});n=db.prepare("SELECT COUNT(*) c FROM auth_users").get().c}catch(e){}finally{if(db)db.close()}console.log(n)' ) 2>/dev/null || echo unknown )"
+  if contains "$out" "prompting on the terminal" && contains "$out" "Installation complete" && [ "$accounts" = 1 ]; then ok "piped interactive install"; else bad "piped interactive install"; tail -20 "$out"; fi
+  if grep -qF "$TTY_PASS" "$out"; then bad "hidden password leaked to transcript"; else ok "hidden password not logged"; fi
+  unset TTY_PASS
+else
+  bad "script command available for TTY tests"
+fi
+
+# ---- T17 mismatched password --------------------------------------------------------
+note "T17: mismatched password is rejected before database creation"
+if command -v script >/dev/null 2>&1; then
+  out="$WORK/t17.out"
+  PROMPT_FIFO="$(new_fifo t17.fifo)"
+  drive_prompts "$PROMPT_FIFO" ttyuser2 TTY pass-one pass-two
+  cat "$REPO/install.sh" | NEET_PROMPT_DEVICE="$PROMPT_FIFO" \
+    bash -s -- --dir "$WORK/tty2" --version v1.0.0 >"$out" 2>&1 || true
+  wait "$PROMPT_FEEDER" 2>/dev/null || true
+  if contains "$out" "passwords do not match" && [ ! -f "$WORK/tty2/data/neet-planner.db" ]; then ok "mismatched password rejected"; else bad "mismatched password rejected"; tail -20 "$out"; fi
+fi
+
+# ---- T18 invalid username -----------------------------------------------------------
+note "T18: invalid username is rejected before database creation"
+if command -v script >/dev/null 2>&1; then
+  out="$WORK/t18.out"
+  PROMPT_FIFO="$(new_fifo t18.fifo)"
+  drive_prompts "$PROMPT_FIFO" "bad user!" "Bad User" valid-pass-123 valid-pass-123
+  cat "$REPO/install.sh" | NEET_PROMPT_DEVICE="$PROMPT_FIFO" \
+    bash -s -- --dir "$WORK/tty3" --version v1.0.0 >"$out" 2>&1 || true
+  wait "$PROMPT_FEEDER" 2>/dev/null || true
+  if contains "$out" "invalid username" && [ ! -f "$WORK/tty3/data/neet-planner.db" ]; then ok "invalid username rejected"; else bad "invalid username rejected"; tail -20 "$out"; fi
+fi
+
+# ---- T19 genuinely non-interactive without credentials -------------------------------
+note "T19: missing credentials in non-interactive mode fail early"
+out="$WORK/t19.out"
+env -u NEET_USERNAME -u NEET_PASSWORD -u NEET_DISPLAY_NAME -u NEET_PROMPT_DEVICE \
+  NEET_DOWNLOAD_BASE="$NEET_DOWNLOAD_BASE" NEET_MANIFEST_BASE="$NEET_MANIFEST_BASE" \
+  bash "$REPO/install.sh" --dir "$WORK/t19" --version v1.0.0 --yes </dev/null >"$out" 2>&1 || true
+if contains "$out" "requires an interactive terminal or NEET_USERNAME" && [ ! -f "$WORK/t19/data/neet-planner.db" ]; then ok "non-interactive credentials required"; else bad "non-interactive credentials required"; tail -20 "$out"; fi
+
+# ---- T20 credentials never passed in argv -------------------------------------------
+note "T20: installer has no password command-line option"
+if grep -Eq '(NEET_PASSWORD|PASSWORD)="?\$[0-9]' "$REPO/install.sh"; then bad "password in positional args"; else ok "no password positional args"; fi
+if grep -q -- '--password' "$REPO/install.sh"; then bad "password option present"; else ok "no password option"; fi
+
+# ---- T21 hidden password input is not echoed -----------------------------------------
+note "T21: hidden password input is not echoed"
+if command -v python3 >/dev/null 2>&1 && [ -f "$REPO/tests/pty_install.py" ]; then
+  SECRET='never-echo-42'
+  T21_OUT="$WORK/t21.out"
+  pty_run "$T21_OUT" "printf 'Password: '; IFS= read -rs p; echo; echo done" \
+    $'Password: \x1f'"$SECRET"$'\x1f1' || true
+  if [ -s "$T21_OUT" ] && ! grep -qF "$SECRET" "$T21_OUT"; then ok "hidden password not echoed"; else bad "hidden password echoed"; printf '%s\n' "$T21_OUT" | tail -20; fi
+  unset SECRET
+else
+  bad "pty_install.py unavailable for hidden-echo test"
+fi
 
 # ---- summary ------------------------------------------------------------------
 echo

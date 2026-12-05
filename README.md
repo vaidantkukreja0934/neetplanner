@@ -10,8 +10,8 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (v1.0.3)"></a>
-  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.3"><img src="https://img.shields.io/badge/version-v1.0.3-blue" alt="Version v1.0.3"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/one-command%20installer-blue" alt="One-command installer (v1.0.4)"></a>
+  <a href="https://github.com/vaidantkukreja0934/neetplanner/releases/tag/v1.0.4"><img src="https://img.shields.io/badge/version-v1.0.4-blue" alt="Version v1.0.4"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/stack-Node.js%20%2B%20React%20%2B%20SQLite-blue" alt="Stack"></a>
 </p>
 
@@ -104,9 +104,12 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 
 ### Option 1 — One-command installer (Linux / macOS)
 
-> The installer uses the official v1.0.3 release archive and verifies its
+> The installer uses the official v1.0.4 release archive and verifies its
 > SHA-256 checksum. Downloading and running a remote script has trust
 > implications; the review-first form below is recommended.
+>
+> **Release candidate:** v1.0.4 is not published yet. Until its assets exist,
+> pass `--version v1.0.3` to install the current published release.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
@@ -126,9 +129,14 @@ The installer will:
 2. Download the official release archive from GitHub.
 3. Verify its SHA-256 checksum against the release checksum manifest.
 4. Install the app into `~/neet-planner-release` (change with `--dir`).
-5. Install dependencies, build the frontend, and help you create your first account.
+5. Install dependencies, build the frontend, and create your first account. In a
+   terminal, it prompts for the username, optional display name and a hidden
+   password even when the installer is piped into Bash. For automation, set
+   `NEET_USERNAME`, `NEET_PASSWORD` and optionally `NEET_DISPLAY_NAME`.
 
 Your data (`data/` and `uploads/`) is *never* touched or deleted by the installer.
+A rerun with an existing account skips account creation; interrupted installs can
+be retried safely.
 
 ### Option 2 — Manual installation
 
@@ -199,7 +207,7 @@ Always make a backup before updating. Details: **[docs/upgrade.md](docs/upgrade.
 | [Updating](docs/upgrade.md) | Safe in-place updates, rollback, never losing data. |
 | [FAQ](docs/faq.md) | Answers to common beginner questions. |
 | [Chapter manifest](docs/chapter-manifest.md) | The 89-chapter syllabus and its reconciliation with the historical 87. |
-| [Release notes](docs/release-notes.md) | What is in v1.0.3. |
+| [Release notes](docs/release-notes.md) | What is in v1.0.4. |
 | [Release verification](docs/release-verification.md) | How the release was verified. |
 
 ## Troubleshooting
@@ -227,7 +235,7 @@ More: **[docs/faq.md](docs/faq.md)**.
 
 Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** before
 opening an issue or pull request. All releases are published only after explicit approval.
-Default installer and release references are **v1.0.3**.
+Default installer and release references are **v1.0.4**.
 
 ## Security reporting
 

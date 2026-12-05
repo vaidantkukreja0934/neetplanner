@@ -7,7 +7,7 @@
 # frontend, and helps create the first account.
 #
 # Usage:
-#   bash install.sh                     # install latest (v1.0.3) to ~/neet-planner-release
+#   bash install.sh                     # install latest (v1.0.4) to ~/neet-planner-release
 #   bash install.sh --dir /opt/neet    # custom directory
 #   bash install.sh --version v1.0.3   # specific release version
 #   bash install.sh --yes               # do not prompt (use with care)
@@ -30,7 +30,7 @@ set -u
 
 OWNER="vaidantkukreja0934"
 REPO="neetplanner"
-DEFAULT_VERSION="v1.0.3"
+DEFAULT_VERSION="v1.0.4"
 DEFAULT_DIR="${HOME}/neet-planner-release"
 DOWNLOAD_BASE="${NEET_DOWNLOAD_BASE:-https://github.com/${OWNER}/${REPO}/releases/download}"
 MANIFEST_BASE="${NEET_MANIFEST_BASE:-https://github.com/${OWNER}/${REPO}/releases/download}"
@@ -48,6 +48,29 @@ log()  { printf '\033[1;34m[NeetPlanner]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[NeetPlanner]\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31m[NeetPlanner] ERROR:\033[0m %s\n' "$*" >&2; exit 1; }
 
+# A piped installer (curl … | bash) still normally has an interactive terminal.
+# Keep stdin untouched for the script itself; use /dev/tty for all prompts.
+# NEET_PROMPT_DEVICE lets tests (or unusual setups) redirect prompts elsewhere.
+PROMPT_DEV="${NEET_PROMPT_DEVICE:-/dev/tty}"
+HAS_TTY=0
+# Keep the "open failed" message quiet without permanently redirecting stderr
+# (a redirection on `exec` itself would stay in effect for the whole script).
+if { exec 3<"$PROMPT_DEV"; } 2>/dev/null; then
+  HAS_TTY=1
+fi
+
+prompt_confirm() {
+  [ "$YES" -eq 1 ] && return 0
+  [ "$HAS_TTY" -eq 1 ] || die "cannot prompt because no terminal is available; re-run interactively or pass --yes."
+  printf 'Continue? [y/N] ' >&3
+  answer=""
+  IFS= read -r answer <&3 || true
+  case "$answer" in
+    y|Y|yes|YES) return 0 ;;
+    *) die "installation cancelled." ;;
+  esac
+}
+
 usage() {
   cat <<EOF
 NeetPlanner installer (Linux/macOS)
@@ -64,6 +87,8 @@ Environment (advanced):
   NEET_USERNAME NEET_DISPLAY_NAME NEET_PASSWORD   pre-set first-account values
   NEET_DOWNLOAD_BASE NEET_MANIFEST_BASE           override download sources
   NEET_INIT_PORT                                    port for first-account setup
+  NEET_PROMPT_DEVICE                               device used for interactive prompts
+                                                   (default: /dev/tty)
 EOF
 }
 
@@ -136,14 +161,7 @@ fi
 if [ -d "$INSTALL_DIR" ] && [ -n "$(ls -A "$INSTALL_DIR" 2>/dev/null)" ]; then
   warn "$INSTALL_DIR already exists and is not empty."
   warn "Application files will be refreshed, but your data/ and uploads/ directories will be left untouched."
-  if [ "$YES" -ne 1 ]; then
-    printf 'Continue? [y/N] '
-    read -r answer
-    case "$answer" in
-      y|Y|yes|YES) ;;
-      *) die "installation cancelled." ;;
-    esac
-  fi
+  prompt_confirm
 fi
 mkdir -p "$INSTALL_DIR" || die "cannot create install directory: $INSTALL_DIR"
 
@@ -152,6 +170,8 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/neet-install.XXXXXX")" || die "cannot create t
 cleanup() {
   [ -n "${TMP:-}" ] && rm -rf -- "$TMP" 2>/dev/null || true
   [ -n "${INIT_PID:-}" ] && kill "$INIT_PID" 2>/dev/null || true
+  [ "$HAS_TTY" -eq 1 ] && exec 3<&- 2>/dev/null || true
+  unset USERNAME DISPLAY_NAME PASSWORD PASSWORD_CONFIRM NEET_USERNAME NEET_DISPLAY_NAME NEET_PASSWORD 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM HUP
 
@@ -241,9 +261,49 @@ process.exit(u?0:1);
 
 stop_init() { [ -n "${INIT_PID:-}" ] && kill "$INIT_PID" 2>/dev/null || true; sleep 0.2; }
 
+validate_credentials() {
+  case "$USERNAME" in
+    '') die "username cannot be empty." ;;
+    *[!A-Za-z0-9._-]*) die "invalid username: use only letters, numbers, '.', '_' and '-' (max 64 characters)." ;;
+  esac
+  [ "${#USERNAME}" -le 64 ] || die "username is too long (maximum 64 characters)."
+  [ "${#DISPLAY_NAME}" -le 80 ] || die "display name is too long (maximum 80 characters)."
+  [ "${#PASSWORD}" -ge 6 ] || die "password must be at least 6 characters."
+  [ "${#PASSWORD}" -le 256 ] || die "password is too long (maximum 256 characters)."
+  case "$USERNAME$DISPLAY_NAME$PASSWORD" in
+    *$'\n'*) die "credentials cannot contain newlines." ;;
+  esac
+}
+
 if db_has_user; then
   log "An account already exists at $DB_FILE — skipping first-account creation."
 else
+  # Collect and validate credentials BEFORE creating a database or starting a server.
+  USERNAME="${NEET_USERNAME:-}"
+  DISPLAY_NAME="${NEET_DISPLAY_NAME:-}"
+  PASSWORD="${NEET_PASSWORD:-}"
+  PASSWORD_CONFIRM=""
+
+  if [ -n "$USERNAME" ] && [ -n "$PASSWORD" ]; then
+    log "Using first-account values supplied through environment variables."
+  elif [ "$HAS_TTY" -eq 1 ]; then
+    log "No first-account environment variables found; prompting on the terminal."
+    printf 'Username (letters, numbers, . _ -): ' >&3
+    IFS= read -r USERNAME <&3 || true
+    printf 'Display name (optional, press Enter to skip): ' >&3
+    IFS= read -r DISPLAY_NAME <&3 || true
+    printf 'Password (6-256 characters, hidden): ' >&3
+    IFS= read -rs PASSWORD <&3 || true; printf '\n' >&3
+    printf 'Confirm password (hidden): ' >&3
+    IFS= read -rs PASSWORD_CONFIRM <&3 || true; printf '\n' >&3
+    [ "$PASSWORD" = "$PASSWORD_CONFIRM" ] || die "passwords do not match."
+  else
+    die "first-account setup requires an interactive terminal or NEET_USERNAME and NEET_PASSWORD (optionally NEET_DISPLAY_NAME). Re-run in a terminal or set those variables; nothing was changed."
+  fi
+
+  unset PASSWORD_CONFIRM NEET_USERNAME NEET_DISPLAY_NAME NEET_PASSWORD
+  validate_credentials
+
   CREATED_DB=0
   mkdir -p "$APP_DIR/data" "$APP_DIR/uploads" || die "cannot create data directories."
   [ -f "$DB_FILE" ] || CREATED_DB=1
@@ -262,30 +322,13 @@ else
     die "the application did not become ready during setup (see log tail below).\n$(tail -n 5 "$TMP/init-server.log" 2>/dev/null)"
   fi
 
-  if [ -t 0 ]; then
-    # Interactive: read securely in the installer (password hidden, never echoed),
-    # then feed the existing create-user command via stdin (no password in argv).
-    u=""; d=""; p=""; p2=""
-    read -r -p "Username (letters, numbers, . _ -): " u || true
-    read -r -p "Display name (optional, press Enter to skip): " d || true
-    read -rs -p "Password (6-256 chars, hidden): " p || true; printf '\n'
-    read -rs -p "Confirm password: " p2 || true; printf '\n'
-    if [ "$p" != "$p2" ]; then stop_init; die "passwords do not match."; fi
-    if [ "${#p}" -lt 6 ]; then stop_init; die "password must be at least 6 characters."; fi
-    printf '%s\n' "$u" "$d" "$p" "$p" | \
-      ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
-    CREATE_OK=$?
-  else
-    if [ -z "${NEET_USERNAME:-}" ] || [ -z "${NEET_PASSWORD:-}" ]; then
-      stop_init
-      die "non-interactive installation requires NEET_USERNAME and NEET_PASSWORD (and optionally NEET_DISPLAY_NAME)."
-    fi
-    # Password passed via stdin only; never in argv. Not echoed.
-    printf '%s\n' "$NEET_USERNAME" "${NEET_DISPLAY_NAME:-}" "$NEET_PASSWORD" "$NEET_PASSWORD" | \
-      ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
-    CREATE_OK=$?
-  fi
+  # The existing create-user implementation receives credentials on stdin only.
+  # They never appear in argv, logs, or files created by this installer.
+  printf '%s\n' "$USERNAME" "$DISPLAY_NAME" "$PASSWORD" "$PASSWORD" | \
+    ( cd "$APP_DIR/backend" && DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" npm run create-user )
+  CREATE_OK=$?
   stop_init
+  unset USERNAME DISPLAY_NAME PASSWORD
   if [ "$CREATE_OK" -ne 0 ]; then
     # Remove only a database we just created; never delete pre-existing user data.
     if [ "${CREATED_DB:-0}" -eq 1 ]; then

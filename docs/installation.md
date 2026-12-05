@@ -23,9 +23,13 @@ npm --version    # should be 10.x or newer
 
 ## Option 1 — One-command installer (Linux / macOS)
 
-> The command uses the official v1.0.3 release archive and verifies its
+> The command uses the official v1.0.4 release archive and verifies its
 > SHA-256 checksum. Downloading and running a remote script has trust
 > implications; prefer review-first.
+>
+> **Release-candidate note:** v1.0.4 is prepared locally and is not published
+> yet. Until its release assets exist, pass `--version v1.0.3` to install the
+> current published release. The prompts described below apply in both cases.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
@@ -50,8 +54,10 @@ bash install.sh
 4. Extracts the application into `~/neet-planner-release` (or the directory you
    pass with `--dir`).
 5. Installs dependencies (`npm ci`) and builds the frontend.
-6. Starts the application briefly, initializes the empty database, and helps you
-   create your **first account**.
+6. Starts the application briefly, initializes the empty database, and creates
+   your **first account**. If an interactive terminal is available, it prompts
+   for the username, optional display name, and a hidden password (with
+   confirmation), even when the installer itself is piped into Bash.
 7. Prints how to start and stop the app and where your data lives.
 
 ### Checksum trust model
@@ -62,9 +68,9 @@ unless it can obtain a checksum for the exact artifact and the downloaded file
 matches. A malformed or missing manifest **fails closed**; there is no silent
 fallback to an unverified download.
 
-For v1.0.3, the installer fetches the official `checksums.txt` release asset
+For v1.0.4, the installer fetches the official `checksums.txt` release asset
 for `neet-planner-1.0.3.tar.gz`. For historical v1.0.0 only, it carries an
-embedded known-good SHA-256 value. A missing or malformed manifest for v1.0.3
+embedded known-good SHA-256 value. A missing or malformed manifest for v1.0.4
 aborts. The downloaded archive and expected checksum always refer to the same
 version. Downloading and running any remote script still has trust implications:
 review-first installation is provided. The checksum verifies integrity, not that
@@ -95,9 +101,29 @@ created.
 | Option | Meaning |
 | --- | --- |
 | `--dir PATH` | Install to PATH instead of `~/neet-planner-release`. |
-| `--version v1.0.3` | Install a specific release version. |
+| `--version v1.0.4` | Install a specific release version. |
 | `--yes` | Skip confirmation prompts (only when you are sure). |
 | `--help` | Show usage. |
+
+### Automated installation
+
+For automation, provide the initial account details through environment
+variables. The password is read from the environment and sent only to the
+existing account-creation command through stdin; it is never placed on the
+command line or written to a file by the installer.
+
+```bash
+export NEET_USERNAME='student'
+export NEET_DISPLAY_NAME='Example Student'
+export NEET_PASSWORD='replace-with-a-long-unique-password'
+curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash
+```
+
+Use placeholder values only. The username may contain letters, numbers,
+`.`, `_` and `-` (maximum 64 characters). The password must be 6–256
+characters. The display name is optional and must be 80 characters or fewer.
+If either required variable is missing and no terminal is available, the
+installer stops with a clear message before creating a database.
 
 ### If the directory already exists
 
@@ -200,8 +226,11 @@ supported Windows path.
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-It accepts `-InstallDir`, `-Version`, `-Yes`, and `-UserName` / `-DisplayName` /
-`-Password` parameters.
+It accepts `-InstallDir`, `-Version`, `-Yes`, `-UserName` and `-DisplayName`.
+For automated installs it also reads `NEET_USERNAME`, `NEET_DISPLAY_NAME` and
+`NEET_PASSWORD` from the environment. There is no `-Password` parameter: the
+password is collected with a secure hidden prompt or from the environment and
+is never passed as a command-line argument.
 
 ---
 
@@ -288,6 +317,9 @@ database.
 | `npm run create-user` says an account exists | Only one account is allowed per installation. |
 | Docker-related errors | Docker is not used by NeetPlanner; ignore any Docker advice. |
 | Installer says checksum mismatch | The download was tampered with or interrupted — re-run the installer. |
+| Installer stops during first-account setup | Re-run the same installer command; an existing database, accounts and uploads are preserved. If there is no terminal, set `NEET_USERNAME` and `NEET_PASSWORD` or run interactively. |
+| `invalid username` or `password must be at least 6 characters` | Use the validation rules above; no database or uploads were removed. |
+| `passwords do not match` | Re-run and enter the same hidden password twice. |
 | Permission denied writing files | Choose a directory you can write to (`--dir`); don't use `sudo`. |
 | Installer interrupted / cancelled | Re-run; it cleans up temp files and never deletes your `data/` or `uploads/`. |
 | Installer says installation cancelled | A non-empty directory needs confirmation; re-run with `--yes` or pick an empty directory. |

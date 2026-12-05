@@ -105,11 +105,10 @@ Everything you see is really implemented—no placeholders, no "coming soon".
 ### Option 1 — One-command installer (Linux / macOS)
 
 > The installer uses the official v1.0.4 release archive and verifies its
-> SHA-256 checksum. Downloading and running a remote script has trust
-> implications; the review-first form below is recommended.
->
-> **Release candidate:** v1.0.4 is not published yet. Until its assets exist,
-> pass `--version v1.0.3` to install the current published release.
+> SHA-256 checksum against the published release checksum manifest. Downloading
+> and running a remote script has trust implications; the review-first form
+> below is recommended. The normal command below installs the current published
+> release (v1.0.4) without specifying a version.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash

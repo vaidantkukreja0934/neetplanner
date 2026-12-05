@@ -104,11 +104,9 @@ Expected: no matches outside historical/neutral documentation references (there 
 ## 10. Checksums
 
 Release archives are verified against the published `checksums.txt` release
-asset. `install.sh` fetches it for the selected version (default `v1.0.4` in
-this local release candidate) before extraction; experimental `install.ps1` uses
-the corresponding manifest path. Until v1.0.4 is published, use `--version
-v1.0.3` to verify the current public release. Verify a downloaded archive
-manually with:
+asset. `install.sh` fetches it for the selected version (default `v1.0.4`)
+before extraction; experimental `install.ps1` uses the corresponding manifest
+path. Verify a downloaded archive manually with:
 
 ```bash
 sha256sum -c checksums.txt

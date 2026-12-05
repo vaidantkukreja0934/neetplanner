@@ -9,7 +9,7 @@
 # Usage:
 #   bash install.sh                     # install latest (v1.0.4) to ~/neet-planner-release
 #   bash install.sh --dir /opt/neet    # custom directory
-#   bash install.sh --version v1.0.3   # specific release version
+#   bash install.sh --version v1.0.4   # specific release version
 #   bash install.sh --yes               # do not prompt (use with care)
 #
 # Advanced/testing overrides (documented, not needed for normal use):

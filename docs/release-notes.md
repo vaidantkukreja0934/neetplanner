@@ -1,8 +1,10 @@
 # NeetPlanner release notes
 
-## NeetPlanner v1.0.4 (release candidate — not published)
+## NeetPlanner v1.0.4
 
-This local maintenance candidate corrects branding and first-install reliability
+**Release date:** 5 December 2026
+
+This maintenance release corrects branding and first-install reliability
 without changing the application layout, Dark-only theme, backend API, database
 schema, or user data.
 
@@ -25,10 +27,13 @@ schema, or user data.
   flow and removes outdated `-Password` documentation.
 - Removes external Google Fonts requests so the documented offline/privacy
   behaviour is accurate; system font fallbacks remain.
-- Updates version references, changelog and installation documentation for the
-  v1.0.4 candidate. The published v1.0.3 release and its assets are unchanged.
+- Updates version references, changelog and installation documentation for
+  v1.0.4. The published v1.0.3 release and its assets are unchanged.
 
-Publishing, tagging and deployment are not part of this candidate.
+Tag `v1.0.4`. Published artifacts `neet-planner-1.0.4.tar.gz`,
+`neet-planner-1.0.4.zip`, `checksums.txt`, source code. Verify with
+`sha256sum -c` or `shasum -a 256 -c`. Existing v1.0.0/v1.0.1/v1.0.2/v1.0.3
+releases remain intact.
 
 ## NeetPlanner v1.0.3 release notes
 

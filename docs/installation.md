@@ -24,13 +24,12 @@ npm --version    # should be 10.x or newer
 ## Option 1 — One-command installer (Linux / macOS)
 
 > The command uses the official v1.0.4 release archive and verifies its
-> SHA-256 checksum. Downloading and running a remote script has trust
-> implications; prefer review-first.
+> SHA-256 checksum against the published release checksum manifest. Downloading
+> and running a remote script has trust implications; prefer review-first.
 >
-> **Release-candidate note:** v1.0.4 is prepared locally and is not published
-> yet. Until its release assets exist, pass `--version v1.0.3` to install the
-> current published release, or `--version v1.0.4` once this release is
-> published. The prompts described below apply in both cases.
+> The commands below install the current published release (v1.0.4) without
+> specifying a version. Use `--version <tag>` to install a specific published
+> release. The prompts described below apply in all cases.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash

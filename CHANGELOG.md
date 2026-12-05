@@ -8,7 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 No changes yet. Published v1.0.0, v1.0.1, v1.0.2 and v1.0.3 artifacts are unchanged.
 
-## [1.0.4] - Release candidate (not published)
+## [1.0.4] - 2026-12-05
 
 ### Fixed
 
@@ -33,8 +33,7 @@ No changes yet. Published v1.0.0, v1.0.1, v1.0.2 and v1.0.3 artifacts are unchan
 
 ### Changed
 
-- Updated version references and installer defaults to `v1.0.4` for the local
-  release candidate; no new tag or release was created.
+- Updated version references and installer defaults to `v1.0.4`.
 - No layout redesign, Dark-only theme change, backend API change, database
   schema change, or user-data migration.
 

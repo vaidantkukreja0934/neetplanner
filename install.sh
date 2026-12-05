@@ -308,10 +308,12 @@ else
   mkdir -p "$APP_DIR/data" "$APP_DIR/uploads" || die "cannot create data directories."
   [ -f "$DB_FILE" ] || CREATED_DB=1
   log "Initializing the database and creating the first account …"
+  # exec makes the backgrounded subshell itself become the node process, so
+  # $! (and INIT_PID) is the real server PID that stop_init/cleanup can kill.
   ( cd "$APP_DIR/backend" && \
-    DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" PORT="$INIT_PORT" HOST=127.0.0.1 \
-    node index.js >"$TMP/init-server.log" 2>&1 & echo $! > "$TMP/init.pid" )
-  INIT_PID="$(cat "$TMP/init.pid" 2>/dev/null || echo '')"
+    exec env DATA_DIR="$APP_DIR/data" UPLOAD_DIR="$APP_DIR/uploads" PORT="$INIT_PORT" HOST=127.0.0.1 \
+      node index.js >"$TMP/init-server.log" 2>&1 ) &
+  INIT_PID=$!
   OK=0
   for _ in $(seq 1 60); do
     if curl -fsS "http://127.0.0.1:${INIT_PORT}/api/health" >/dev/null 2>&1; then OK=1; break; fi

@@ -26,6 +26,10 @@ No changes yet. Published v1.0.0, v1.0.1, v1.0.2 and v1.0.3 artifacts are unchan
   and removed obsolete `-Password` documentation.
 - Removed external Google Fonts requests so offline/privacy documentation is
   accurate.
+- Fixed installer init-server cleanup so the temporary first-account server is
+  always stopped (the backgrounded PID is now the real node process).
+- Pinned the installer test suite to a dedicated init-server port so tests are
+  independent of other processes that might listen on the default port.
 
 ### Changed
 

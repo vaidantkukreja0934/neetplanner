@@ -29,7 +29,8 @@ npm --version    # should be 10.x or newer
 >
 > **Release-candidate note:** v1.0.4 is prepared locally and is not published
 > yet. Until its release assets exist, pass `--version v1.0.3` to install the
-> current published release. The prompts described below apply in both cases.
+> current published release, or `--version v1.0.4` once this release is
+> published. The prompts described below apply in both cases.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vaidantkukreja0934/neetplanner/main/install.sh | bash

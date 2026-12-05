@@ -41,7 +41,7 @@ database schema migration is introduced.
 
 ### Corrected installer version and checksum handling
 
-- `install.sh` and experimental `install.ps1` default to **`v1.0.3`**.
+- `install.sh` and experimental `install.ps1` default to **`v1.0.4`**.
 - `install.sh` resolves `checksums.txt` correctly, including `NEET_MANIFEST_BASE`.
 - PowerShell checksum lookup uses the published release `checksums.txt` asset.
 - PowerShell no longer accepts `-Password` on the command line, no longer copies twice, and preserves `.git`, `.backups`, `node_modules`, `dist`, `.env`, `data`, and `uploads`.

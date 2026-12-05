@@ -10,7 +10,7 @@
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File install.ps1
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -InstallDir D:\neet
-#   powershell -ExecutionPolicy Bypass -File install.ps1 -Version v1.0.3 -Yes
+#   powershell -ExecutionPolicy Bypass -File install.ps1 -Version v1.0.4 -Yes
 #   $env:NEET_USERNAME="student"; $env:NEET_PASSWORD="..."; .\install.ps1
 #
 # Safety guarantees match install.sh: nothing is ever deleted, an existing
